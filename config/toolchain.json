@@ -1,0 +1,12 @@
+{
+  "compilers": "~/ps2-compilers",
+  "cc": "ee-gcc2.9-991111-01/bin/ee-gcc",
+  "as": "ee-gcc2.9-991111-01/ee/bin/as",
+  "cflags": "-O0 -g -G8 -fno-common",
+  "asflags": "-g -G8",
+  "_workarounds": "they stand in for a release from between 2.9-990721 and 2.9-991111 that we don't have; see tools/cc.sh",
+  "loops": "7",
+  "ints": "call",
+  "varargs": "floats",
+  "encoding": "cp932"
+}
