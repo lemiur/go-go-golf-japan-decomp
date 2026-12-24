@@ -30,7 +30,7 @@ Lgt *LGT_CreateAmbient(RpWorld *world)
     Lgt *lgt;
     int mt;
 
-    mt = MEM_SetType2(MEM_TYPE_LGT);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_LGT);
     lgt = LGT_GetLightBuf();
     if (lgt) {
         lgt->rp_lgt = RpLightCreate(rpLIGHTAMBIENT);
@@ -62,7 +62,7 @@ Lgt *LGT_CreateDirectional(RpWorld *world)
     Lgt *lgt;
     int mt;
 
-    mt = MEM_SetType2(MEM_TYPE_LGT);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_LGT);
     lgt = LGT_GetLightBuf();
     if (!lgt) {
         MEM_SetType2(mt);

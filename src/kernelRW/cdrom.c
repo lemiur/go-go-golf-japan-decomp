@@ -727,7 +727,7 @@ void *MAGSYS_LoadFileHeapSize(char *filename, int size)
     int read_size;
     void *p;
 
-    p = MEM_Alloc(-1, MEM_TYPE_CD_HEAP, (size + 2047) & ~2047);
+    p = MEM_Alloc(-1, MAGSYS_MEMTYPE_CD_HEAP, (size + 2047) & ~2047);
     read_size = MAGSYS_LoadFile(filename, p, 1);
     if (read_size <= 0) {
         printf("file '%s' read error.\n", filename);
@@ -916,7 +916,7 @@ void *MAGSYS_Fopen(RwChar *name, RwChar *access)
         }
     }
     sectors = (fp.size + 2047) / 2048;
-    mt = MEM_SetType2(MEM_TYPE_CD);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_CD);
     read_size[fid] = sectors * 2048;
     read_buf[fid] = MEM_Alloc(-1, -1, read_size[fid]);
     MEM_SetType2(mt);

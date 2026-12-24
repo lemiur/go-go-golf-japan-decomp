@@ -38,16 +38,16 @@ static u_char NpcPowerUpJob(u_char i)
             NP = common.Player[i].NowPlay;
         }
         switch (NP) {
-        case 0:
+        case NOWPLAY_NOT:
             break;
-        case 1:
+        case NOWPLAY_KEN:
             break;
-        case 2:
-        case 3:
+        case NOWPLAY_JPN_B:
+        case NOWPLAY_JPN_A:
             ret = 1;
             break;
-        case 4:
-        case 5:
+        case NOWPLAY_WORLD_B:
+        case NOWPLAY_WORLD_A:
             ret = 2;
             break;
         }
@@ -70,7 +70,7 @@ void dsinit(void)
     u_char rlv;
 
     for (i = 0; i < 60; i++) {
-        common.NpcPlayer[i].NowPlay = 0;
+        common.NpcPlayer[i].NowPlay = NOWPLAY_NOT;
     }
 
     DontoListMake(0);
@@ -129,12 +129,12 @@ static void NextRank(char m)
     u_char *jyunibufpt;    // not used either, but in the debug info
 
     switch (common.Player[opPlayerNoGet()].NowPlay) {
-    case 1:
+    case NOWPLAY_KEN:
         NRbuf[0] = 1;
         NRbuf[1] = 1;
         NRbuf[2] = 0;
         break;
-    case 5:
+    case NOWPLAY_WORLD_A:
         if (m == 5) {
             NRbuf[0] = 4;
             NRbuf[1] = 3;
@@ -145,12 +145,12 @@ static void NextRank(char m)
             NRbuf[2] = 3;
         }
         break;
-    case 4:
+    case NOWPLAY_WORLD_B:
         NRbuf[0] = 4;
         NRbuf[1] = 3;
         NRbuf[2] = 2;
         break;
-    case 3:
+    case NOWPLAY_JPN_A:
         if (m == 5) {
             NRbuf[0] = 2;
             NRbuf[1] = 1;
@@ -161,12 +161,12 @@ static void NextRank(char m)
             NRbuf[2] = 1;
         }
         break;
-    case 2:
+    case NOWPLAY_JPN_B:
         NRbuf[0] = 2;
         NRbuf[1] = 1;
         NRbuf[2] = 1;
         break;
-    case 0:
+    case NOWPLAY_NOT:
         break;
     }
 }
@@ -390,7 +390,7 @@ static void DouhanGet(void)
 
     if (c != -1) {
         common.Player[c].PlayerST = 1;
-        common.Player[c].Ope_Method = 4;
+        common.Player[c].Ope_Method = PRIM_ITEM_COM;
     }
 
     // with the select button down, the characters 0 and 2 (Arashi and Reiko) play together when the player has one of them
@@ -404,7 +404,7 @@ static void DouhanGet(void)
                 }
             }
             common.Player[2].PlayerST = 1;
-            common.Player[2].Ope_Method = 4;
+            common.Player[2].Ope_Method = PRIM_ITEM_COM;
         }
         if (common.Player[2].PlayerST == 0) {
             for (i = 0; i < 7; i++) {
@@ -413,7 +413,7 @@ static void DouhanGet(void)
                 }
             }
             common.Player[0].PlayerST = 1;
-            common.Player[0].Ope_Method = 4;
+            common.Player[0].Ope_Method = PRIM_ITEM_COM;
         }
     }
 }
@@ -507,23 +507,23 @@ static void DontoExec(u_char pro)
     for (i = 0; i < 7; i++) {
         switch (pro) {
         case 0:
-            if (common.Player[i].NowPlay == 5) {
+            if (common.Player[i].NowPlay == NOWPLAY_WORLD_A) {
                 num_a++;
             }
-            if (common.Player[i].NowPlay == 4) {
+            if (common.Player[i].NowPlay == NOWPLAY_WORLD_B) {
                 num_b++;
             }
             break;
         case 1:
-            if (common.Player[i].NowPlay == 3) {
+            if (common.Player[i].NowPlay == NOWPLAY_JPN_A) {
                 num_a++;
             }
-            if (common.Player[i].NowPlay == 2) {
+            if (common.Player[i].NowPlay == NOWPLAY_JPN_B) {
                 num_b++;
             }
             break;
         case 2:
-            if (common.Player[i].NowPlay == 1) {
+            if (common.Player[i].NowPlay == NOWPLAY_KEN) {
                 num_ken++;
             }
             break;
@@ -551,7 +551,7 @@ static void DontoExec(u_char pro)
                 continue;    // BUG: pt stays where it is, so a second way through the list never ends here
             }
             if (Randl(4)) {
-                common.NpcPlayer[*pt - 7].NowPlay = 1;
+                common.NpcPlayer[*pt - 7].NowPlay = NOWPLAY_KEN;
                 num_ken++;
                 *pt = -1;
             }
@@ -562,13 +562,13 @@ static void DontoExec(u_char pro)
         if (pro == 0) {
             money_a = opTourData[common.nMonth - 1][0].money;
             money_b = opTourData[common.nMonth - 1][1].money;
-            now_a = 5;
-            now_b = 4;
+            now_a = NOWPLAY_WORLD_A;
+            now_b = NOWPLAY_WORLD_B;
         } else {
             money_a = opTourData[common.nMonth - 1][2].money;
             money_b = opTourData[common.nMonth - 1][3].money;
-            now_a = 3;
-            now_b = 2;
+            now_a = NOWPLAY_JPN_A;
+            now_b = NOWPLAY_JPN_B;
         }
 
         // each goes where the prize money for one player is higher, or to the other one when there is no room
@@ -637,12 +637,18 @@ void RunTourProg(void)
     syu = common.Player[ply].NowPlay;
     kin = opTourData[mon - 1][syu - 1].money;
 
-    common.gameMode = 0;
+    common.gameMode = GAMEV_TOUR;
     common.PlayerCourse = opTourData[mon - 1][syu - 1].course;
     strcpy(common.strName, opTourData[mon - 1][syu - 1].strName);
     common.money = kin;
     opSetExecModule(2);
 }
+
+enum {
+    SP_BACK, SP_LINE, SP_MOD1, SP_DSK0, SP_DSK1, SP_MTAL, SP_MTA0, SP_BAR2, SP_BAR1, SP_BAR0, SP_BNAM,
+    SP_FACE, SP_NAME, SP_CLUB, SP_TOKU, SP_LANK, SP_CUP1, SP_SUU1, SP_TUK1, SP_KIN1, SP_OKU1, SP_MAN1,
+    SP_NEXT, SP_NEX1, SP_CHIK, SP_SELT, SP_SEL1, SP_NTIT, SP_GAKU, SP_SENS, SP_SCOR, SP_KCUP, SP_NAM1, SP_NBUF
+};
 
 static ObjIni ObjData[] = {
     { "same/white", 0.5f, 0.5f, 2.0f, 2.0f, 0, -1 },
@@ -705,11 +711,11 @@ RwInt32 Round2(RwInt32 offset)
     RwInt32 rt = 0;
 
     for (ii = 0; ii < 2; ii++) {
-        MetalRou(ObjNo[6] + ii);
-        CharaDiskRotate(ObjNo[ii + 3] + offset, ii * 2, 0, 2, 45, 1, 2);
-        if (obj[ObjNo[ii + 3] + offset].flags == 1) {
-            TexCntReset(ObjNo[ii + 3] + offset);
-            TexCntReset(ObjNo[6] + ii);
+        MetalRou(ObjNo[SP_MTA0] + ii);
+        CharaDiskRotate(ObjNo[ii + SP_DSK0] + offset, ii * 2, 0, 2, 45, 1, 2);
+        if (obj[ObjNo[ii + SP_DSK0] + offset].flags == 1) {
+            TexCntReset(ObjNo[ii + SP_DSK0] + offset);
+            TexCntReset(ObjNo[SP_MTA0] + ii);
             opSideStep ^= 1;
             rt = 1;
         }
@@ -767,16 +773,16 @@ void opgDataScreen(void)
         }
         NextRank(month);
         switch (common.Player[opPlayerNoGet()].Rank) {
-        case 0:
+        case PLAYER_RANK_KEN:
             rnk = 2;
             break;
-        case 1:
+        case PLAYER_RANK_PRO:
             rnk = 1;
             break;
-        case 2:
+        case PLAYER_RANK_TPRO:
             rnk = 1;
             break;
-        case 3:
+        case PLAYER_RANK_WPRO:
             rnk = 0;
             break;
         }
@@ -784,84 +790,84 @@ void opgDataScreen(void)
         break;
     case 1:    // the textures
         if (TexBufMode == 0) {
-            ObjNo[0] = TextureSetAll(ObjData, 1);
+            ObjNo[SP_BACK] = TextureSetAll(ObjData, 1);
         }
-        ObjNo[1] = Line2Set();
-        ObjNo[11] = ReadTexture(FceData[ply]);
-        PsetTexture(ObjNo[11], 0.175f, 0.55f);
-        ObjNo[2] = TextureSetAll(&ObjData[1], 1);
-        CopyTexture(ObjNo[2], 1, 0);
-        ObjNo[3] = CharaReadDisk(Dfile, 8);
-        ObjNo[4] = CopyTexture(ObjNo[3], 8, 1);
-        ObjNo[5] = ReadTexture("same/metalb");
-        ObjNo[6] = CopyTexture(ObjNo[5], 2, 0);
-        MetalSet(ObjNo[6], 0);
-        MetalSet(ObjNo[6] + 1, 2);
-        ObjNo[7] = TextureSetAll(&ObjData[2], 1);
-        CopyTexture(ObjNo[7], 4, 0);
-        ObjNo[8] = TextureSetAll(&ObjData[3], 1);
-        CopyTexture(ObjNo[8], 4, 0);
-        ObjNo[9] = TextureSetAll(&ObjData[4], 1);
-        CopyTexture(ObjNo[9], 4, 0);
-        ObjNo[10] = TextureSetAll(&ObjData[5], 5);
+        ObjNo[SP_LINE] = Line2Set();
+        ObjNo[SP_FACE] = ReadTexture(FceData[ply]);
+        PsetTexture(ObjNo[SP_FACE], 0.175f, 0.55f);
+        ObjNo[SP_MOD1] = TextureSetAll(&ObjData[1], 1);
+        CopyTexture(ObjNo[SP_MOD1], 1, 0);
+        ObjNo[SP_DSK0] = CharaReadDisk(Dfile, 8);
+        ObjNo[SP_DSK1] = CopyTexture(ObjNo[SP_DSK0], 8, 1);
+        ObjNo[SP_MTAL] = ReadTexture("same/metalb");
+        ObjNo[SP_MTA0] = CopyTexture(ObjNo[SP_MTAL], 2, 0);
+        MetalSet(ObjNo[SP_MTA0], 0);
+        MetalSet(ObjNo[SP_MTA0] + 1, 2);
+        ObjNo[SP_BAR2] = TextureSetAll(&ObjData[2], 1);
+        CopyTexture(ObjNo[SP_BAR2], 4, 0);
+        ObjNo[SP_BAR1] = TextureSetAll(&ObjData[3], 1);
+        CopyTexture(ObjNo[SP_BAR1], 4, 0);
+        ObjNo[SP_BAR0] = TextureSetAll(&ObjData[4], 1);
+        CopyTexture(ObjNo[SP_BAR0], 4, 0);
+        ObjNo[SP_BNAM] = TextureSetAll(&ObjData[5], 5);
         for (ii = 0; ii < 5; ii++) {
-            obj[ObjNo[7] + ii].scr_l = 0.0f;
-            PsetTexture(ObjNo[7] + ii, 0.44f, 0.75f - ii * 0.1f);
-            obj[ObjNo[8] + ii].scr_l = 0.0f;
-            PsetTexture(ObjNo[8] + ii, 0.44f, 0.75f - ii * 0.1f);
-            PsetTexture(ObjNo[9] + ii, 0.5f, 0.75f - ii * 0.1f);
-            PsetTexture(ObjNo[10] + ii, 0.35f, 0.73f - ii * 0.1f);
+            obj[ObjNo[SP_BAR2] + ii].scr_l = 0.0f;
+            PsetTexture(ObjNo[SP_BAR2] + ii, 0.44f, 0.75f - ii * 0.1f);
+            obj[ObjNo[SP_BAR1] + ii].scr_l = 0.0f;
+            PsetTexture(ObjNo[SP_BAR1] + ii, 0.44f, 0.75f - ii * 0.1f);
+            PsetTexture(ObjNo[SP_BAR0] + ii, 0.5f, 0.75f - ii * 0.1f);
+            PsetTexture(ObjNo[SP_BNAM] + ii, 0.35f, 0.73f - ii * 0.1f);
         }
         opModeSw2++;
         break;
     case 2:
-        ObjNo[12] = ReadTexture(NamData[ply]);
-        PsetTexture(ObjNo[12], 0.5f, 0.15f);
-        ObjNo[13] = ReadTexture(ClbData[ply]);
-        PsetTexture(ObjNo[13], 0.8f, 0.3f);
-        ObjNo[14] = ReadTexture("data/n0/toku_k");
-        PsetTexture(ObjNo[14], 0.775f, 0.3f);
-        ObjNo[15] = ReadTexture(LnkData[common.Player[ply].Rank]);
-        PsetTexture(ObjNo[15], 0.875f, 0.175f);
-        ObjNo[16] = ReadTexture(CupData[month - 1][syu - 1]);
-        PsetTexture(ObjNo[16], 0.75f, 0.75f);
-        ObjNo[17] = ReadTexture("data/su41");
-        ObjNo[18] = ReadTexture("data/t01_tuki");
-        ObjNo[19] = ReadTexture("data/s04_suji");
-        ObjNo[20] = ReadTexture("data/s01_oku");
-        ObjNo[21] = ReadTexture("data/s02_man");
-        ObjNo[22] = TextureSetAll(&ObjData[10], 3);
-        ObjNo[23] = ReadTexture(CupData[nxtmonth - 1][NRbuf[0]]);
+        ObjNo[SP_NAME] = ReadTexture(NamData[ply]);
+        PsetTexture(ObjNo[SP_NAME], 0.5f, 0.15f);
+        ObjNo[SP_CLUB] = ReadTexture(ClbData[ply]);
+        PsetTexture(ObjNo[SP_CLUB], 0.8f, 0.3f);
+        ObjNo[SP_TOKU] = ReadTexture("data/n0/toku_k");
+        PsetTexture(ObjNo[SP_TOKU], 0.775f, 0.3f);
+        ObjNo[SP_LANK] = ReadTexture(LnkData[common.Player[ply].Rank]);
+        PsetTexture(ObjNo[SP_LANK], 0.875f, 0.175f);
+        ObjNo[SP_CUP1] = ReadTexture(CupData[month - 1][syu - 1]);
+        PsetTexture(ObjNo[SP_CUP1], 0.75f, 0.75f);
+        ObjNo[SP_SUU1] = ReadTexture("data/su41");
+        ObjNo[SP_TUK1] = ReadTexture("data/t01_tuki");
+        ObjNo[SP_KIN1] = ReadTexture("data/s04_suji");
+        ObjNo[SP_OKU1] = ReadTexture("data/s01_oku");
+        ObjNo[SP_MAN1] = ReadTexture("data/s02_man");
+        ObjNo[SP_NEXT] = TextureSetAll(&ObjData[10], 3);
+        ObjNo[SP_NEX1] = ReadTexture(CupData[nxtmonth - 1][NRbuf[0]]);
         ReadTexture(CupData[nxtmonth - 1][NRbuf[1]]);
         ReadTexture(CupData[nxtmonth - 1][NRbuf[2]]);
-        ObjNo[24] = ReadTexture(Chikei[opTourData[nxtmonth - 1][NRbuf[0]].course - 1]);
+        ObjNo[SP_CHIK] = ReadTexture(Chikei[opTourData[nxtmonth - 1][NRbuf[0]].course - 1]);
         ReadTexture(Chikei[opTourData[nxtmonth - 1][NRbuf[1]].course - 1]);
         ReadTexture(Chikei[opTourData[nxtmonth - 1][NRbuf[2]].course - 1]);
         for (ii = 0; ii < 3; ii++) {
-            PsetTexture(ObjNo[23] + ii, 0.65f, 0.5f - ii * 0.075f);
-            RestTexture(ObjNo[23] + ii, 0.5f, 0.5f);
-            PsetTexture(ObjNo[24] + ii, 0.9f, 0.5f - ii * 0.075f);
+            PsetTexture(ObjNo[SP_NEX1] + ii, 0.65f, 0.5f - ii * 0.075f);
+            RestTexture(ObjNo[SP_NEX1] + ii, 0.5f, 0.5f);
+            PsetTexture(ObjNo[SP_CHIK] + ii, 0.9f, 0.5f - ii * 0.075f);
         }
-        ObjNo[25] = TextureSetAll(SelData, 1);
-        ObjNo[26] = TextureSetAll(&SelData[1], 4);
+        ObjNo[SP_SELT] = TextureSetAll(SelData, 1);
+        ObjNo[SP_SEL1] = TextureSetAll(&SelData[1], 4);
 
         opModeSw2++;
         break;
     case 3:    // the numbers
         Sp = Suuji;
         Sp->Suu = month;
-        Sp->Mas = ObjNo[17];
+        Sp->Mas = ObjNo[SP_SUU1];
         Sp->Pir = 0;
-        Sp->Tan = ObjNo[18];
+        Sp->Tan = ObjNo[SP_TUK1];
         Sp->Ket = 2;
         Sp->Ika = 0;
         SuujiStructSet(Suuji, 0.5f, 0.75f);
 
         Sp = &Suuji[1];
         Sp->Suu = nxtmonth;
-        Sp->Mas = ObjNo[17];
+        Sp->Mas = ObjNo[SP_SUU1];
         Sp->Pir = 0;
-        Sp->Tan = ObjNo[18];
+        Sp->Tan = ObjNo[SP_TUK1];
         Sp->Ket = 2;
         Sp->Ika = 0;
         SuujiStructSet(&Suuji[1], 0.25f, 0.5f);
@@ -869,18 +875,18 @@ void opgDataScreen(void)
         // the prize money, in groups of four digits
         Sp = &Suuji[2];
         Sp->Suu = kin / 10000;
-        Sp->Mas = ObjNo[19];
+        Sp->Mas = ObjNo[SP_KIN1];
         Sp->Pir = 0;
-        Sp->Tan = ObjNo[20];
+        Sp->Tan = ObjNo[SP_OKU1];
         Sp->Ket = 4;
         Sp->Ika = 0;
         SuujiStructSet(&Suuji[2], 0.6f, 0.65f);
 
         Sp = &Suuji[3];
         Sp->Suu = kin % 10000;
-        Sp->Mas = ObjNo[19];
+        Sp->Mas = ObjNo[SP_KIN1];
         Sp->Pir = 0;
-        Sp->Tan = ObjNo[21];
+        Sp->Tan = ObjNo[SP_MAN1];
         Sp->Ket = 4;
         Sp->Ika = 0;
         SuujiStructSet(&Suuji[3], 0.87f, 0.65f);
@@ -893,8 +899,8 @@ void opgDataScreen(void)
         }
 
         if (TexBufMode == 0) {
-            obj[ObjNo[0]].sound = 3;
-            RwTextureDestroy(obj[ObjNo[0]].tx);
+            obj[ObjNo[SP_BACK]].sound = SHUHEN_MODSEL_IN;
+            RwTextureDestroy(obj[ObjNo[SP_BACK]].tx);
             mvpat = 3;
             mflag = 1;
         }
@@ -902,38 +908,38 @@ void opgDataScreen(void)
         break;
     case 4:
         if (TexBufMode == 0) {
-            Fade_Inn(ObjNo[0], 60, 30);
-            if (obj[ObjNo[0]].flags) {
-                obj[ObjNo[3]].sound = 4;
+            Fade_Inn(ObjNo[SP_BACK], 60, 30);
+            if (obj[ObjNo[SP_BACK]].flags) {
+                obj[ObjNo[SP_DSK0]].sound = SHUHEN_MODSEL_APEAR;
                 opModeSw2++;
             }
         } else {
-            GSND_PlaySe(3);
-            obj[ObjNo[3]].sound = 4;
+            GSND_PlaySe(SHUHEN_MODSEL_IN);
+            obj[ObjNo[SP_DSK0]].sound = SHUHEN_MODSEL_APEAR;
             opModeSw2++;
         }
         break;
     case 5:    // the player and the discs come in
     skip5:
-        Line2Mov(ObjNo[1], 1, 30);
-        Fade_Inn(ObjNo[2], 30, 30);
-        MoveLinn(ObjNo[2], 30, 30);
-        Fade_Inn(ObjNo[2] + 1, 30, 30);
-        MoveRinn(ObjNo[2] + 1, 30, 30);
-        Fade_Inn(ObjNo[11], 15, 30);
-        Fade_Inn(ObjNo[12], 30, 30);
-        CharaDiskMov(ObjNo[3], 0, 0, 30, 1);
-        CharaDiskMov(ObjNo[4], 2, 0, 30, 1);
-        MetalMov(ObjNo[6], 0, 30, 1);
-        MetalMov(ObjNo[6] + 1, 2, 30, 1);
-        if (obj[ObjNo[3]].flags) {
+        Line2Mov(ObjNo[SP_LINE], 1, 30);
+        Fade_Inn(ObjNo[SP_MOD1], 30, 30);
+        MoveLinn(ObjNo[SP_MOD1], 30, 30);
+        Fade_Inn(ObjNo[SP_MOD1] + 1, 30, 30);
+        MoveRinn(ObjNo[SP_MOD1] + 1, 30, 30);
+        Fade_Inn(ObjNo[SP_FACE], 15, 30);
+        Fade_Inn(ObjNo[SP_NAME], 30, 30);
+        CharaDiskMov(ObjNo[SP_DSK0], 0, 0, 30, 1);
+        CharaDiskMov(ObjNo[SP_DSK1], 2, 0, 30, 1);
+        MetalMov(ObjNo[SP_MTA0], 0, 30, 1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 30, 1);
+        if (obj[ObjNo[SP_DSK0]].flags) {
             printf("\n");
             printf("----------------------------------------------------\n");
             printf("--- データ画面                                   ---\n");
             printf("----------------------------------------------------\n");
-            obj[ObjNo[2] + 1].viewf = -1;
+            obj[ObjNo[SP_MOD1] + 1].viewf = -1;
             for (ii = 0; ii < 5; ii++) {
-                obj[ObjNo[9] + ii].sound = 12;
+                obj[ObjNo[SP_BAR0] + ii].sound = SHUHEN_DATA_DATAAPEAR;
             }
             opModeSw2++;
         } else if (ViewSkip) {
@@ -943,16 +949,16 @@ void opgDataScreen(void)
     case 6:    // the club he is best with, his rank and the bars for his skill
     skip6:
         Round2(0);
-        Fade_Inn(ObjNo[13], 15, 30);
-        Fade_Inn(ObjNo[14], 15, 30);
-        Fade_Inn(ObjNo[15], 1, 30);
+        Fade_Inn(ObjNo[SP_CLUB], 15, 30);
+        Fade_Inn(ObjNo[SP_TOKU], 15, 30);
+        Fade_Inn(ObjNo[SP_LANK], 1, 30);
         for (ii = 0; ii < 5; ii++) {
-            MoveLinn(ObjNo[7] + ii, ii * 6 + 30, 12);
-            MoveLinn(ObjNo[8] + ii, ii * 6 + 30, 12);
-            MoveLinn(ObjNo[9] + ii, ii * 6 + 30, 12);
-            Fade_Inn(ObjNo[10] + ii, ii * 6 + 45, 12);
+            MoveLinn(ObjNo[SP_BAR2] + ii, ii * 6 + 30, 12);
+            MoveLinn(ObjNo[SP_BAR1] + ii, ii * 6 + 30, 12);
+            MoveLinn(ObjNo[SP_BAR0] + ii, ii * 6 + 30, 12);
+            Fade_Inn(ObjNo[SP_BNAM] + ii, ii * 6 + 45, 12);
         }
-        if (obj[ObjNo[10] + 4].flags) {
+        if (obj[ObjNo[SP_BNAM] + 4].flags) {
             opModeSw2++;
         } else if (ViewSkip) {
             goto skip6;
@@ -972,10 +978,10 @@ void opgDataScreen(void)
         Round2(0);
         jj = 0;
         for (ii = 0; ii < 5; ii++) {
-            if (obj[ObjNo[8] + ii].scrSw < pp[ii]) {
-                obj[ObjNo[8] + ii].scrSw += 0.01f;
+            if (obj[ObjNo[SP_BAR1] + ii].scrSw < pp[ii]) {
+                obj[ObjNo[SP_BAR1] + ii].scrSw += 0.01f;
             } else {
-                obj[ObjNo[8] + ii].scrSw = pp[ii];
+                obj[ObjNo[SP_BAR1] + ii].scrSw = pp[ii];
                 jj++;
             }
         }
@@ -988,7 +994,7 @@ void opgDataScreen(void)
     case 9:    // wait for the circle button
         Round2(0);
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             opModeSw2++;
             break;
         }
@@ -996,14 +1002,14 @@ void opgDataScreen(void)
     case 10:    // the first page leaves
     skip10:
         if (Round2(0)) {
-            TexCntReset(ObjNo[13]);
-            TexCntReset(ObjNo[14]);
+            TexCntReset(ObjNo[SP_CLUB]);
+            TexCntReset(ObjNo[SP_TOKU]);
             for (ii = 0; ii < 5; ii++) {
-                TexCntReset(ObjNo[7] + ii);
-                TexCntReset(ObjNo[8] + ii);
-                TexCntReset(ObjNo[9] + ii);
-                TexCntReset(ObjNo[10] + ii);
-                obj[ObjNo[9] + ii].sound = 13;
+                TexCntReset(ObjNo[SP_BAR2] + ii);
+                TexCntReset(ObjNo[SP_BAR1] + ii);
+                TexCntReset(ObjNo[SP_BAR0] + ii);
+                TexCntReset(ObjNo[SP_BNAM] + ii);
+                obj[ObjNo[SP_BAR0] + ii].sound = SHUHEN_DATA_DATAERASE;
             }
             opModeSw2++;
         } else if (ViewSkip) {
@@ -1012,21 +1018,21 @@ void opgDataScreen(void)
         break;
     case 11:
     skip11:
-        CharaDiskMov(ObjNo[3], 0, 0, 1, -1);
-        CharaDiskMov(ObjNo[4], 2, 0, 1, -1);
-        MetalMov(ObjNo[6], 0, 1, -1);
-        MetalMov(ObjNo[6] + 1, 2, 1, -1);
-        MoveLout(ObjNo[13], 30, 12);
-        MoveLout(ObjNo[14], 30, 12);
+        CharaDiskMov(ObjNo[SP_DSK0], 0, 0, 1, -1);
+        CharaDiskMov(ObjNo[SP_DSK1], 2, 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0], 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 1, -1);
+        MoveLout(ObjNo[SP_CLUB], 30, 12);
+        MoveLout(ObjNo[SP_TOKU], 30, 12);
         for (ii = 0; ii < 5; ii++) {
-            MoveLout(ObjNo[7] + ii, ii * 6 + 6, 12);
-            MoveLout(ObjNo[8] + ii, ii * 6 + 6, 12);
-            MoveLout(ObjNo[9] + ii, ii * 6 + 6, 12);
-            MoveLout(ObjNo[10] + ii, ii * 6, 12);
+            MoveLout(ObjNo[SP_BAR2] + ii, ii * 6 + 6, 12);
+            MoveLout(ObjNo[SP_BAR1] + ii, ii * 6 + 6, 12);
+            MoveLout(ObjNo[SP_BAR0] + ii, ii * 6 + 6, 12);
+            MoveLout(ObjNo[SP_BNAM] + ii, ii * 6, 12);
         }
-        if (obj[ObjNo[13]].flags) {
-            TexCntReset(ObjNo[6]);
-            TexCntReset(ObjNo[6] + 1);
+        if (obj[ObjNo[SP_CLUB]].flags) {
+            TexCntReset(ObjNo[SP_MTA0]);
+            TexCntReset(ObjNo[SP_MTA0] + 1);
             opModeSw2++;
         } else if (ViewSkip) {
             goto skip11;
@@ -1034,12 +1040,12 @@ void opgDataScreen(void)
         break;
     case 12:    // the tournament of this month
     skip12:
-        CharaDiskMov(ObjNo[3] + 2, 0, 0, 1, 1);
-        CharaDiskMov(ObjNo[4] + 2, 2, 0, 1, 1);
-        MetalMov(ObjNo[6], 0, 1, 1);
-        MetalMov(ObjNo[6] + 1, 2, 1, 1);
-        if (obj[ObjNo[4] + 2].flags) {
-            obj[ObjNo[16]].sound = 12;
+        CharaDiskMov(ObjNo[SP_DSK0] + 2, 0, 0, 1, 1);
+        CharaDiskMov(ObjNo[SP_DSK1] + 2, 2, 0, 1, 1);
+        MetalMov(ObjNo[SP_MTA0], 0, 1, 1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 1, 1);
+        if (obj[ObjNo[SP_DSK1] + 2].flags) {
+            obj[ObjNo[SP_CUP1]].sound = SHUHEN_DATA_DATAAPEAR;
             opModeSw2++;
         } else if (ViewSkip) {
             goto skip12;
@@ -1048,21 +1054,21 @@ void opgDataScreen(void)
     case 13:
     skip13:
         Round2(2);
-        Zoom_Out(ObjNo[16], 1, 45, 10.0f, 1.0f);
+        Zoom_Out(ObjNo[SP_CUP1], 1, 45, 10.0f, 1.0f);
         MoveLinn_Suji(Suuji, 1, 30);
         Zoom_Out_Suji(&Suuji[2], 15, 30, 10.0f, 1.0f);
         MoveLinn_Suji(&Suuji[2], 15, 30);
         Zoom_Out_Suji(&Suuji[3], 15, 30, 10.0f, 1.0f);
         MoveLinn_Suji(&Suuji[3], 15, 30);
 
-        if (obj[ObjNo[16]].flags) {
-            TexCntReset(ObjNo[16]);
+        if (obj[ObjNo[SP_CUP1]].flags) {
+            TexCntReset(ObjNo[SP_CUP1]);
             SuujiStructCls(0, 0);
             SuujiStructCls(2, 0);
             SuujiStructCls(3, 0);
 
             for (ii = 0; ii < 3; ii++) {
-                obj[ObjNo[22] + ii].sound = 15;
+                obj[ObjNo[SP_NEXT] + ii].sound = SHUHEN_DATA_COURSE;
             }
             opModeSw2++;
         } else if (ViewSkip) {
@@ -1073,18 +1079,18 @@ void opgDataScreen(void)
     skip14:
         Round2(2);
         MoveVsub_Suji(Suuji, 1, 90, 0.1f);
-        MoveVsub(ObjNo[16], 1, 120, 0.5f);
+        MoveVsub(ObjNo[SP_CUP1], 1, 120, 0.5f);
 
         MoveVsub_Suji(&Suuji[2], 1, 120, 0.5f);
         MoveVsub_Suji(&Suuji[3], 1, 120, 0.77f);
 
         MoveLinn_Suji(&Suuji[1], 60, 30);
         for (ii = 0; ii < 3; ii++) {
-            MoveLinn(ObjNo[22] + ii, ii * 12 + 90, 12);
-            MoveLinn(ObjNo[23] + ii, ii * 12 + 90, 12);
-            MoveLinn(ObjNo[24] + ii, ii * 12 + 90, 12);
+            MoveLinn(ObjNo[SP_NEXT] + ii, ii * 12 + 90, 12);
+            MoveLinn(ObjNo[SP_NEX1] + ii, ii * 12 + 90, 12);
+            MoveLinn(ObjNo[SP_CHIK] + ii, ii * 12 + 90, 12);
         }
-        if (obj[ObjNo[22] + 2].flags) {
+        if (obj[ObjNo[SP_NEXT] + 2].flags) {
             opModeSw2++;
         } else if (ViewSkip) {
             goto skip14;
@@ -1093,7 +1099,7 @@ void opgDataScreen(void)
     case 15:    // wait for the circle button
         Round2(2);
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             opModeSw2++;
             break;
         }
@@ -1101,13 +1107,13 @@ void opgDataScreen(void)
     case 16:    // the second page leaves
     skip16:
         if (Round2(2)) {
-            TexCntReset(ObjNo[11]);
-            TexCntReset(ObjNo[16]);
+            TexCntReset(ObjNo[SP_FACE]);
+            TexCntReset(ObjNo[SP_CUP1]);
             for (ii = 0; ii < 3; ii++) {
-                TexCntReset(ObjNo[22] + ii);
-                TexCntReset(ObjNo[23] + ii);
-                TexCntReset(ObjNo[24] + ii);
-                obj[ObjNo[24] + ii].sound = 13;
+                TexCntReset(ObjNo[SP_NEXT] + ii);
+                TexCntReset(ObjNo[SP_NEX1] + ii);
+                TexCntReset(ObjNo[SP_CHIK] + ii);
+                obj[ObjNo[SP_CHIK] + ii].sound = SHUHEN_DATA_DATAERASE;
             }
 
             for (ii = 0; ii < 4; ii++) {
@@ -1121,29 +1127,29 @@ void opgDataScreen(void)
         break;
     case 17:
     skip17:
-        CharaDiskMov(ObjNo[3] + 2, 0, 0, 1, -1);
-        CharaDiskMov(ObjNo[4] + 2, 2, 0, 1, -1);
-        MetalMov(ObjNo[6], 0, 1, -1);
-        MetalMov(ObjNo[6] + 1, 2, 1, -1);
-        Fade_Out(ObjNo[11], 15, 30);
+        CharaDiskMov(ObjNo[SP_DSK0] + 2, 0, 0, 1, -1);
+        CharaDiskMov(ObjNo[SP_DSK1] + 2, 2, 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0], 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 1, -1);
+        Fade_Out(ObjNo[SP_FACE], 15, 30);
         MoveLout_Suji(Suuji, 2, 12);
-        MoveLout(ObjNo[16], 4, 12);
+        MoveLout(ObjNo[SP_CUP1], 4, 12);
         MoveLout_Suji(&Suuji[2], 6, 12);
         MoveLout_Suji(&Suuji[3], 8, 12);
 
         MoveLout_Suji(&Suuji[1], 12, 12);
         for (ii = 0; ii < 3; ii++) {
-            MoveLout(ObjNo[22] + ii, ii * 12 + 1, 12);
-            MoveLout(ObjNo[23] + ii, ii * 12 + 1, 12);
-            MoveLout(ObjNo[24] + ii, ii * 12 + 1, 12);
+            MoveLout(ObjNo[SP_NEXT] + ii, ii * 12 + 1, 12);
+            MoveLout(ObjNo[SP_NEX1] + ii, ii * 12 + 1, 12);
+            MoveLout(ObjNo[SP_CHIK] + ii, ii * 12 + 1, 12);
         }
-        if (obj[ObjNo[11]].flags) {
+        if (obj[ObjNo[SP_FACE]].flags) {
             for (ii = 0; ii < 4; ii++) {
                 SuujiStructCls(ii, 1);
             }
-            obj[ObjNo[3] + 4].sound = 4;
-            TexCntReset(ObjNo[6]);
-            TexCntReset(ObjNo[6] + 1);
+            obj[ObjNo[SP_DSK0] + 4].sound = SHUHEN_MODSEL_APEAR;
+            TexCntReset(ObjNo[SP_MTA0]);
+            TexCntReset(ObjNo[SP_MTA0] + 1);
             opModeSw2++;
         } else if (ViewSkip) {
             goto skip17;
@@ -1151,11 +1157,11 @@ void opgDataScreen(void)
         break;
     case 18:    // the choice: 0 play, 1 save
     skip18:
-        CharaDiskMov(ObjNo[3] + 4, 0, 0, 1, 1);
-        CharaDiskMov(ObjNo[4] + 6, 2, 0, 1, 1);
-        MetalMov(ObjNo[6], 0, 1, 1);
-        MetalMov(ObjNo[6] + 1, 2, 1, 1);
-        if (obj[ObjNo[3] + 4].flags) {
+        CharaDiskMov(ObjNo[SP_DSK0] + 4, 0, 0, 1, 1);
+        CharaDiskMov(ObjNo[SP_DSK1] + 6, 2, 0, 1, 1);
+        MetalMov(ObjNo[SP_MTA0], 0, 1, 1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 1, 1);
+        if (obj[ObjNo[SP_DSK0] + 4].flags) {
             opModeSw2 = 20;
         } else if (ViewSkip) {
             goto skip18;
@@ -1163,11 +1169,11 @@ void opgDataScreen(void)
         break;
     case 20:
     skip20:
-        Zoom_Out(ObjNo[25], 1, 30, 10.0f, 1.0f);
-        Fade_Inn(ObjNo[26], 1, 30);
-        Fade_Inn(ObjNo[26] + 3, 1, 30);
-        if (obj[ObjNo[25]].flags) {
-            for (ii = ObjNo[26]; ii <= ObjNo[26] + 4; ii++) {
+        Zoom_Out(ObjNo[SP_SELT], 1, 30, 10.0f, 1.0f);
+        Fade_Inn(ObjNo[SP_SEL1], 1, 30);
+        Fade_Inn(ObjNo[SP_SEL1] + 3, 1, 30);
+        if (obj[ObjNo[SP_SELT]].flags) {
+            for (ii = ObjNo[SP_SEL1]; ii <= ObjNo[SP_SEL1] + 4; ii++) {
                 TexCntReset(ii);
             }
             opNextStep = 0;
@@ -1177,28 +1183,28 @@ void opgDataScreen(void)
         }
         break;
     case 21:
-        TexCntReset(ObjNo[3] + 4);
-        TexCntReset(ObjNo[4] + 6);
-        TexCntReset(ObjNo[6]);
-        TexCntReset(ObjNo[6] + 1);
+        TexCntReset(ObjNo[SP_DSK0] + 4);
+        TexCntReset(ObjNo[SP_DSK1] + 6);
+        TexCntReset(ObjNo[SP_MTA0]);
+        TexCntReset(ObjNo[SP_MTA0] + 1);
         opModeSw2++;
         // fall through
     case 22:    // circle takes it, right and left change it
-        ZoomCursor(ObjNo[26], opNextStep, 2, 0.01f, 1.2f);
+        ZoomCursor(ObjNo[SP_SEL1], opNextStep, 2, 0.01f, 1.2f);
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             opModeSw2 = 50;
             break;
         }
         if (opPadTrg & 0x2000) {
-            GSND_PlaySe(8);
+            GSND_PlaySe(SHUHEN_RANK_PLAYER);
             opNextStep ^= 1;
             vct = 1;
             opModeSw2 = 23;
             break;
         }
         if (opPadTrg & 0x8000) {
-            GSND_PlaySe(8);
+            GSND_PlaySe(SHUHEN_RANK_PLAYER);
             opNextStep ^= 1;
             vct = -1;
             opModeSw2 = 23;
@@ -1207,25 +1213,25 @@ void opgDataScreen(void)
         break;
     case 23:    // the discs turn to the other one
     skip23:
-        ZoomCursor(ObjNo[26], opNextStep, 2, 0.01f, 1.2f);
-        if (obj[ObjNo[3] + 4].flags) {
+        ZoomCursor(ObjNo[SP_SEL1], opNextStep, 2, 0.01f, 1.2f);
+        if (obj[ObjNo[SP_DSK0] + 4].flags) {
             opModeSw2 = 21;
         } else {
-            CharaDiskRotate(ObjNo[3] + 4, 0, opNextStep, 15, 6, vct, 2);
-            CharaDiskRotate(ObjNo[4] + 6, 2, opNextStep, 15, 6, vct, 2);
-            MetalRot(ObjNo[6], 15, 6, vct);
-            MetalRot(ObjNo[6] + 1, 15, 6, vct);
+            CharaDiskRotate(ObjNo[SP_DSK0] + 4, 0, opNextStep, 15, 6, vct, 2);
+            CharaDiskRotate(ObjNo[SP_DSK1] + 6, 2, opNextStep, 15, 6, vct, 2);
+            MetalRot(ObjNo[SP_MTA0], 15, 6, vct);
+            MetalRot(ObjNo[SP_MTA0] + 1, 15, 6, vct);
             if (ViewSkip) {
                 goto skip23;
             }
         }
         break;
     case 50:    // everything leaves
-        TexCntReset(ObjNo[3] + 4 + opNextStep);
-        TexCntReset(ObjNo[4] + 6 + opNextStep);
-        TexCntReset(ObjNo[6]);
-        TexCntReset(ObjNo[6] + 1);
-        for (ii = ObjNo[26]; ii <= ObjNo[26] + 4; ii++) {
+        TexCntReset(ObjNo[SP_DSK0] + 4 + opNextStep);
+        TexCntReset(ObjNo[SP_DSK1] + 6 + opNextStep);
+        TexCntReset(ObjNo[SP_MTA0]);
+        TexCntReset(ObjNo[SP_MTA0] + 1);
+        for (ii = ObjNo[SP_SEL1]; ii <= ObjNo[SP_SEL1] + 4; ii++) {
             obj[ii].scrSw = 1.0f;
             obj[ii].scrSh = 1.0f;
         }
@@ -1233,12 +1239,12 @@ void opgDataScreen(void)
         break;
     case 51:
     skip51:
-        CharaDiskMov(ObjNo[3] + 4 + opNextStep, 0, 0, 1, -1);
-        CharaDiskMov(ObjNo[4] + 6 + opNextStep, 2, 0, 1, -1);
-        MetalMov(ObjNo[6], 0, 1, -1);
-        MetalMov(ObjNo[6] + 1, 2, 1, -1);
-        if (obj[ObjNo[3] + 4 + opNextStep].flags) {
-            obj[ObjNo[1]].viewf = -1;
+        CharaDiskMov(ObjNo[SP_DSK0] + 4 + opNextStep, 0, 0, 1, -1);
+        CharaDiskMov(ObjNo[SP_DSK1] + 6 + opNextStep, 2, 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0], 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 1, -1);
+        if (obj[ObjNo[SP_DSK0] + 4 + opNextStep].flags) {
+            obj[ObjNo[SP_LINE]].viewf = -1;
             for (ii = 0; ii < 128; ii++) {
                 if (obj[ii].viewf > 0) {
                     TexCntReset(ii);
@@ -1256,7 +1262,7 @@ void opgDataScreen(void)
                 Fade_Out(ii, 1, 30);
             }
         }
-        if (obj[ObjNo[25]].flags) {
+        if (obj[ObjNo[SP_SELT]].flags) {
             FinishTexture();
             mflag = 4;
             if (TexBufMode) {
@@ -1278,7 +1284,7 @@ void opgDataScreen(void)
             RunTourProg();
             break;
         case 1:
-            opModeSw1 = 8;
+            opModeSw1 = OPMODESW_SV;
             break;
         default:
             break;

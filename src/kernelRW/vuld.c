@@ -54,7 +54,7 @@ void RWSortSprite(RWSPRITE *spr)
     int i;
     int mt;
 
-    mt = MEM_SetType(MEM_TYPE_VULD);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_VULD);
 
     RwRenderStateSet(rwRENDERSTATETEXTURERASTER, spr->raster);
 

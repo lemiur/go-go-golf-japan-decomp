@@ -285,14 +285,14 @@ void CALG_Exec(Calg *calg, CalgFunc **usr_func_tbl)
 {
     static CalgFunc *calg_func_tbl[5] = { CALG_Keep, CALG_PadControl, CALG_Watch, CALG_FlyNormal, CALG_MoveLinear };
 
-    if (calg->next_alg_no != -1) {
+    if (calg->next_alg_no != CALG_NONE) {
         calg->old_alg_no = calg->alg_no;
         calg->alg_no = calg->next_alg_no;
-        calg->next_alg_no = -1;
+        calg->next_alg_no = CALG_NONE;
         calg->mode = 0;
         calg->timer = 0;
         calg->sys_timer = 0;
-        if (calg->alg_no < -1) {
+        if (calg->alg_no < CALG_NONE) {
             calg->func = calg_func_tbl[-calg->alg_no - 2];
         } else {
             calg->func = usr_func_tbl[calg->alg_no];
@@ -320,8 +320,8 @@ void CALG_Init(Calg *calg, Cam *cam)
     SET_VECTOR(&cam->r, 0.0f, 0.0f, 0.0f);
     SET_VECTOR(&cam->p, 0.0f, 0.0f, 0.0f);
     calg->func = CALG_Keep;
-    calg->alg_no = CALG_NO_Keep;
-    calg->next_alg_no = -1;
+    calg->alg_no = CALG_KEEP;
+    calg->next_alg_no = CALG_NONE;
     calg->old_alg_no = 0;
     calg->mode = 0;
     calg->timer = calg->sys_timer = 0;

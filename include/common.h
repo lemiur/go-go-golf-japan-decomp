@@ -4,6 +4,7 @@
 #define HH_COMMON_H
 
 #include "types.h"
+#include "constants.h"
 #include "functions.h"
 #include "globals.h"
 

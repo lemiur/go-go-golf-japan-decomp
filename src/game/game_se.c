@@ -1,6 +1,6 @@
 // game_se.c -- the sounds of a shot: the club, the ball in the air, where it comes down, and the hole
 //
-// Every camera has a function that plays the sounds of the flight, game_PlaySeCAM_..., named after it (CALG_NO_...). It
+// Every camera has a function that plays the sounds of the flight, game_PlaySeCAM_..., named after it (GAME_CAM_...). It
 // gets the distance from the camera to the ball and the address of a counter that is 0 when the camera starts.
 // calg.sys_timer counts the camera's frames.
 //
@@ -11,67 +11,67 @@
 #include "common.h"
 
 static CameraSeFunc cameraSeFunc[66] = {
-    { CALG_NO_ADR, game_PlaySeCAM_ADR },
-    { CALG_NO_BACK_SWING, game_PlaySeCAM_BACK_SWING },
-    { CALG_NO_DOWN_SWING, game_PlaySeCAM_DOWN_SWING },
-    { CALG_NO_I_FAWAY_0, game_PlaySeCAM_I_FAWAY_0 },
-    { CALG_NO_I_FAWAY_1, game_PlaySeCAM_I_FAWAY_1 },
-    { CALG_NO_I_RF_0, game_PlaySeCAM_I_RF_0 },
-    { CALG_NO_I_RF_1, game_PlaySeCAM_I_RF_1 },
-    { CALG_NO_I_RF_2, game_PlaySeCAM_I_RF_2 },
-    { CALG_NO_I_RF_3, game_PlaySeCAM_I_RF_3 },
-    { CALG_NO_I_BK_0, game_PlaySeCAM_I_BK_0 },
-    { CALG_NO_I_BK_1, game_PlaySeCAM_I_BK_1 },
-    { CALG_NO_I_BK_2, game_PlaySeCAM_I_BK_2 },
-    { CALG_NO_I_WATER_0, game_PlaySeCAM_I_WATER_0 },
-    { CALG_NO_I_WATER_1, game_PlaySeCAM_I_WATER_1 },
-    { CALG_NO_I_FO_0, game_PlaySeCAM_I_FO_0 },
-    { CALG_NO_I_FO_1, game_PlaySeCAM_I_FO_1 },
-    { CALG_NO_I_PAT_0, game_PlaySeCAM_I_PAT_0 },
-    { CALG_NO_F_I_DRAW_0, game_PlaySeCAM_F_I_DRAW_0 },
-    { CALG_NO_F_I_DRAW_1, game_PlaySeCAM_F_I_DRAW_1 },
-    { CALG_NO_F_I_DRAW_2, game_PlaySeCAM_F_I_DRAW_2 },
-    { CALG_NO_F_I_FADE_0, game_PlaySeCAM_F_I_FADE_0 },
-    { CALG_NO_F_I_FADE_1, game_PlaySeCAM_F_I_FADE_1 },
-    { CALG_NO_F_I_FADE_2, game_PlaySeCAM_F_I_FADE_2 },
-    { CALG_NO_F_I_STRA_0, game_PlaySeCAM_F_I_STRA_0 },
-    { CALG_NO_F_I_STRA_1, game_PlaySeCAM_F_I_STRA_1 },
-    { CALG_NO_F_I_STRA_2, game_PlaySeCAM_F_I_STRA_2 },
-    { CALG_NO_F_W_DRAW_0, game_PlaySeCAM_F_W_DRAW_0 },
-    { CALG_NO_F_W_DRAW_1, game_PlaySeCAM_F_W_DRAW_1 },
-    { CALG_NO_F_W_DRAW_2, game_PlaySeCAM_F_W_DRAW_2 },
-    { CALG_NO_F_W_DRAW_3, game_PlaySeCAM_F_W_DRAW_3 },
-    { CALG_NO_F_W_DRAW_4, game_PlaySeCAM_F_W_DRAW_4 },
-    { CALG_NO_F_W_FADE_0, game_PlaySeCAM_F_W_FADE_0 },
-    { CALG_NO_F_W_FADE_1, game_PlaySeCAM_F_W_FADE_1 },
-    { CALG_NO_F_W_FADE_2, game_PlaySeCAM_F_W_FADE_2 },
-    { CALG_NO_F_W_FADE_3, game_PlaySeCAM_F_W_FADE_3 },
-    { CALG_NO_F_W_FADE_4, game_PlaySeCAM_F_W_FADE_4 },
-    { CALG_NO_F_W_STRA_0, game_PlaySeCAM_F_W_STRA_0 },
-    { CALG_NO_F_W_STRA_1, game_PlaySeCAM_F_W_STRA_1 },
-    { CALG_NO_F_W_STRA_2, game_PlaySeCAM_F_W_STRA_2 },
-    { CALG_NO_F_W_STRA_3, game_PlaySeCAM_F_W_STRA_3 },
-    { CALG_NO_F_W_STRA_4, game_PlaySeCAM_F_W_STRA_4 },
-    { CALG_NO_LAND0, game_PlaySeCAM_LAND_0 },
-    { CALG_NO_L_FAWAY_0, game_PlaySeCAM_L_FAWAY_0 },
-    { CALG_NO_L_FAWAY_1, game_PlaySeCAM_L_FAWAY_1 },
-    { CALG_NO_L_BK_0, game_PlaySeCAM_L_BK_0 },
-    { CALG_NO_L_WOOD_0, game_PlaySeCAM_L_WOOD_0 },
-    { CALG_NO_L_WOOD_1, game_PlaySeCAM_L_WOOD_1 },
-    { CALG_NO_L_GREEN_0, game_PlaySeCAM_L_GREEN_0 },
-    { CALG_NO_L_RF_0, game_PlaySeCAM_L_RF_0 },
-    { CALG_NO_L_RF_1, game_PlaySeCAM_L_RF_1 },
-    { CALG_NO_L_RF_2, game_PlaySeCAM_L_RF_2 },
-    { CALG_NO_L_WATER_0, game_PlaySeCAM_L_WATER_0 },
-    { CALG_NO_L_WATER_1, game_PlaySeCAM_L_WATER_1 },
-    { CALG_NO_L_WATER_2, game_PlaySeCAM_L_WATER_2 },
-    { CALG_NO_L_PAT_0, game_PlaySeCAM_L_PAT_0 },
-    { CALG_NO_L_PAT_1, game_PlaySeCAM_L_PAT_1 },
-    { CALG_NO_BALL_STOP, game_PlaySeCAM_BALL_STOP },
-    { CALG_NO_F_SMPLE_0, game_PlaySeCAM_F_SMPLE_0 },
-    { CALG_NO_F_BALL_SIGHT, game_PlaySeCAM_F_BALL_SIGHT },
-    { CALG_NO_FLY_NORMAL, game_PlaySeCAM_FLY_NORMAL },
-    { CALG_NO_LAND_NORMAL, game_PlaySeCAM_LAND_NORMAL },
+    { GAME_CAM_ADR, game_PlaySeCAM_ADR },
+    { GAME_CAM_BACK_SWING, game_PlaySeCAM_BACK_SWING },
+    { GAME_CAM_DOWN_SWING, game_PlaySeCAM_DOWN_SWING },
+    { GAME_CAM_I_FAWAY_0, game_PlaySeCAM_I_FAWAY_0 },
+    { GAME_CAM_I_FAWAY_1, game_PlaySeCAM_I_FAWAY_1 },
+    { GAME_CAM_I_RF_0, game_PlaySeCAM_I_RF_0 },
+    { GAME_CAM_I_RF_1, game_PlaySeCAM_I_RF_1 },
+    { GAME_CAM_I_RF_2, game_PlaySeCAM_I_RF_2 },
+    { GAME_CAM_I_RF_3, game_PlaySeCAM_I_RF_3 },
+    { GAME_CAM_I_BK_0, game_PlaySeCAM_I_BK_0 },
+    { GAME_CAM_I_BK_1, game_PlaySeCAM_I_BK_1 },
+    { GAME_CAM_I_BK_2, game_PlaySeCAM_I_BK_2 },
+    { GAME_CAM_I_WATER_0, game_PlaySeCAM_I_WATER_0 },
+    { GAME_CAM_I_WATER_1, game_PlaySeCAM_I_WATER_1 },
+    { GAME_CAM_I_FO_0, game_PlaySeCAM_I_FO_0 },
+    { GAME_CAM_I_FO_1, game_PlaySeCAM_I_FO_1 },
+    { GAME_CAM_I_PAT_0, game_PlaySeCAM_I_PAT_0 },
+    { GAME_CAM_F_I_DRAW_0, game_PlaySeCAM_F_I_DRAW_0 },
+    { GAME_CAM_F_I_DRAW_1, game_PlaySeCAM_F_I_DRAW_1 },
+    { GAME_CAM_F_I_DRAW_2, game_PlaySeCAM_F_I_DRAW_2 },
+    { GAME_CAM_F_I_FADE_0, game_PlaySeCAM_F_I_FADE_0 },
+    { GAME_CAM_F_I_FADE_1, game_PlaySeCAM_F_I_FADE_1 },
+    { GAME_CAM_F_I_FADE_2, game_PlaySeCAM_F_I_FADE_2 },
+    { GAME_CAM_F_I_STRA_0, game_PlaySeCAM_F_I_STRA_0 },
+    { GAME_CAM_F_I_STRA_1, game_PlaySeCAM_F_I_STRA_1 },
+    { GAME_CAM_F_I_STRA_2, game_PlaySeCAM_F_I_STRA_2 },
+    { GAME_CAM_F_W_DRAW_0, game_PlaySeCAM_F_W_DRAW_0 },
+    { GAME_CAM_F_W_DRAW_1, game_PlaySeCAM_F_W_DRAW_1 },
+    { GAME_CAM_F_W_DRAW_2, game_PlaySeCAM_F_W_DRAW_2 },
+    { GAME_CAM_F_W_DRAW_3, game_PlaySeCAM_F_W_DRAW_3 },
+    { GAME_CAM_F_W_DRAW_4, game_PlaySeCAM_F_W_DRAW_4 },
+    { GAME_CAM_F_W_FADE_0, game_PlaySeCAM_F_W_FADE_0 },
+    { GAME_CAM_F_W_FADE_1, game_PlaySeCAM_F_W_FADE_1 },
+    { GAME_CAM_F_W_FADE_2, game_PlaySeCAM_F_W_FADE_2 },
+    { GAME_CAM_F_W_FADE_3, game_PlaySeCAM_F_W_FADE_3 },
+    { GAME_CAM_F_W_FADE_4, game_PlaySeCAM_F_W_FADE_4 },
+    { GAME_CAM_F_W_STRA_0, game_PlaySeCAM_F_W_STRA_0 },
+    { GAME_CAM_F_W_STRA_1, game_PlaySeCAM_F_W_STRA_1 },
+    { GAME_CAM_F_W_STRA_2, game_PlaySeCAM_F_W_STRA_2 },
+    { GAME_CAM_F_W_STRA_3, game_PlaySeCAM_F_W_STRA_3 },
+    { GAME_CAM_F_W_STRA_4, game_PlaySeCAM_F_W_STRA_4 },
+    { GAME_CAM_LAND_0, game_PlaySeCAM_LAND_0 },
+    { GAME_CAM_L_FAWAY_0, game_PlaySeCAM_L_FAWAY_0 },
+    { GAME_CAM_L_FAWAY_1, game_PlaySeCAM_L_FAWAY_1 },
+    { GAME_CAM_L_BK_0, game_PlaySeCAM_L_BK_0 },
+    { GAME_CAM_L_WOOD_0, game_PlaySeCAM_L_WOOD_0 },
+    { GAME_CAM_L_WOOD_1, game_PlaySeCAM_L_WOOD_1 },
+    { GAME_CAM_L_GREEN_0, game_PlaySeCAM_L_GREEN_0 },
+    { GAME_CAM_L_RF_0, game_PlaySeCAM_L_RF_0 },
+    { GAME_CAM_L_RF_1, game_PlaySeCAM_L_RF_1 },
+    { GAME_CAM_L_RF_2, game_PlaySeCAM_L_RF_2 },
+    { GAME_CAM_L_WATER_0, game_PlaySeCAM_L_WATER_0 },
+    { GAME_CAM_L_WATER_1, game_PlaySeCAM_L_WATER_1 },
+    { GAME_CAM_L_WATER_2, game_PlaySeCAM_L_WATER_2 },
+    { GAME_CAM_L_PAT_0, game_PlaySeCAM_L_PAT_0 },
+    { GAME_CAM_L_PAT_1, game_PlaySeCAM_L_PAT_1 },
+    { GAME_CAM_BALL_STOP, game_PlaySeCAM_BALL_STOP },
+    { GAME_CAM_F_SMPLE_0, game_PlaySeCAM_F_SMPLE_0 },
+    { GAME_CAM_F_BALL_SIGHT, game_PlaySeCAM_F_BALL_SIGHT },
+    { GAME_CAM_FLY_NORMAL, game_PlaySeCAM_FLY_NORMAL },
+    { GAME_CAM_LAND_NORMAL, game_PlaySeCAM_LAND_NORMAL },
     { 65, NULL }
 };
 static int gsnd_FlgBackSpin;    // a backspin was seen; nothing comes of it
@@ -1095,7 +1095,7 @@ void game_ExecCameraSound(int cameraNum, GameInfo *game)
     dist = (int) UTL_GetDistance(&game->cam.p, &game->cur_plyr->ball.p);
 
     if (prevCamera != cameraNum) {
-        for (i = 0; i < 65; i++) {
+        for (i = 0; i < GAME_CAM_NUM; i++) {
             if (cameraSeFunc[i].nCamera == game->calg.alg_no) {
                 func = cameraSeFunc[i].seFunc;
                 break;
@@ -1161,11 +1161,11 @@ void game_CupSnd(GameInfo *game)
     int d;    // unused in the original as well: the debug info lists it and the stack frame has room for it
 
     plyr = game->cur_plyr;
-    if (plyr->ball.attr == ATTR_PIN && game->pin_se_cnt[plyr->no] < 2) {
+    if (plyr->ball.attr == L_PIN && game->pin_se_cnt[plyr->no] < 2) {
         GSND_PlaySe(SS_PIN);
         game->pin_se_cnt[plyr->no]++;
-    } else if (plyr->ball.attr != ATTR_CUP) {
-        if (plyr->ball.pre_attr == ATTR_CUP || plyr->ball.pre_attr == ATTR_PIN) {
+    } else if (plyr->ball.attr != L_CUP) {
+        if (plyr->ball.pre_attr == L_CUP || plyr->ball.pre_attr == L_PIN) {
             GSND_StopSe(SS_FUCHI);
         }
         return;
@@ -1173,14 +1173,14 @@ void game_CupSnd(GameInfo *game)
 
     ball = &plyr->ball;
     if (ball->p.y > ball->target.y - 0.042f) {    // less than its diameter below the edge
-        if (plyr->ball.pre_attr != ATTR_CUP && game->pin_se_cnt[plyr->no] < 2) {
-            GSND_PlaySequence(17, 0);
+        if (plyr->ball.pre_attr != L_CUP && game->pin_se_cnt[plyr->no] < 2) {
+            GSND_PlaySequence(CUP_REFLECT, 0);
             GSND_PlaySeParam(SS_FUCHI, 127, 60);
         }
     } else if (!game->flag_cupin[plyr->no]) {
         GSND_BallStop();
         GSND_StopSe(SS_FUCHI);
-        GSND_PlaySequence(16, 0);
+        GSND_PlaySequence(HOLE_IN1, 0);
         game->flag_cupin[plyr->no] = 1;
         if (plyr->pl_count + 1 - plyr->par_count < -1) {
             printf("GAMESE>CUP[%d][%d]\n", plyr->pl_count, plyr->par_count);
@@ -1211,7 +1211,7 @@ void game_NearCupSnd(GameInfo *game)
     static int flgBallAway = 0;
 
     plyr = game->cur_plyr;
-    if ((plyr->ball.attr != ATTR_GREEN && plyr->swing.club != CLUB_PUTTER) || plyr->ball.attr == ATTR_CUP) {
+    if ((plyr->ball.attr != L_GREEN && plyr->swing.club != CLUB_PUTTER) || plyr->ball.attr == L_CUP) {
         return;
     }
 
@@ -1228,17 +1228,17 @@ void game_NearCupSnd(GameInfo *game)
     }
 
     if (dist < 0.42f) {
-        if (ball->stat == 3 && ball->stop_attr == ATTR_GREEN) {
+        if (ball->stat == BALL_STAT_STOP && ball->stop_attr == L_GREEN) {
             printf("-GREEN- TRIGGER_1\n");
-            if (ball->shot_attr == ATTR_GREEN || plyr->swing.club == CLUB_PUTTER) {
+            if (ball->shot_attr == L_GREEN || plyr->swing.club == CLUB_PUTTER) {
                 SND_PlaySoundParamDirect(SS_ZANNEN, 110, 60);
             } else {
                 SND_PlaySoundParamDirect(SS_NICESHOT, 70, 60);
             }
         }
     } else {
-        if (ball->stop_attr == ATTR_GREEN && premain < 0.42f && flgBallAway == 1) {
-            if (ball->shot_attr == ATTR_GREEN || plyr->swing.club == CLUB_PUTTER) {
+        if (ball->stop_attr == L_GREEN && premain < 0.42f && flgBallAway == 1) {
+            if (ball->shot_attr == L_GREEN || plyr->swing.club == CLUB_PUTTER) {
                 SND_PlaySoundParamDirect(SS_ZANNEN, 115, 62);
             } else {
                 SND_PlaySoundParamDirect(SS_NICESHOT, 80, 62);
@@ -1263,7 +1263,7 @@ void game_HitWoodSnd(GameInfo *game)
     static int cnt;
 
     plyr = game->cur_plyr;
-    if (plyr->ball.attr != ATTR_WOOD) {
+    if (plyr->ball.attr != L_WOOD) {
         cnt = 0;
         return;
     }
@@ -1290,7 +1290,7 @@ void game_HazardWaterSnd(GameInfo *game)
     static int cnt;
 
     plyr = game->cur_plyr;
-    if (plyr->ball.attr != ATTR_WATER && plyr->ball.attr != ATTR_PONDB && plyr->ball.attr != ATTR_SEA) {
+    if (plyr->ball.attr != L_WATER && plyr->ball.attr != L_PONDB && plyr->ball.attr != L_SEA) {
         cnt = 0;
         return;
     }
@@ -1320,38 +1320,38 @@ void game_PlayBoundFirst(GameInfo *game, int attr, int cnt)
     plyr = game->cur_plyr;
 
     switch (attr) {
-    case ATTR_BUNKER:
+    case L_BUNKER:
         index = SS_BANKER1;
         break;
-    case ATTR_PONDB:
-    case ATTR_WATER:
-    case ATTR_SEA:
+    case L_PONDB:
+    case L_WATER:
+    case L_SEA:
         index = SS_WATER1;
         break;
-    case ATTR_FAIRWAY:
-    case ATTR_FAIRWAYEDGE:
-    case ATTR_GREEN:
+    case L_FAIRWAY:
+    case L_FAIRWAYEDGE:
+    case L_GREEN:
         index = SS_CHUCKDAN_HIGH;
         break;
-    case ATTR_WOOD:
+    case L_WOOD:
         index = SS_LEAF;
         break;
-    case ATTR_ROUGH:
+    case L_ROUGH:
         index = SS_ROUGH;
         break;
-    case ATTR_FLAG:
-    case ATTR_PIN:
+    case L_FLAG:
+    case L_PIN:
         if (game->pin_se_cnt[plyr->no] < 2) {
             index = SS_PIN;
             vol = 127;
             game->pin_se_cnt[plyr->no]++;
         }
         break;
-    case ATTR_ROAD:
-    case ATTR_ROCK:
+    case L_ROAD:
+    case L_ROCK:
         index = SS_ASPHALT;
         break;
-    case ATTR_WOOD3D:
+    case L_WOOD3D:
         index = SS_MIKI;
         break;
     default:
@@ -1389,23 +1389,23 @@ void game_PlayBound(GameInfo *game)
     plyr = game->cur_plyr;
 
     switch (plyr->ball.stat) {
-    case 1:
-    case 2:
-    case 3:
+    case BALL_STAT_STROKE:
+    case BALL_STAT_DROPPED:
+    case BALL_STAT_STOP:
         break;
     default:
         return;
     }
 
     switch (plyr->ball.attr) {
-    case 99:
+    case L_SKY:
         hight_a = plyr->ball.p.y - plyr->ball.drop_p.y;
         hight_b = plyr->ball.pp.y - plyr->ball.drop_p.y;
         if (hight_a < 25.0f && hight_b >= 25.0f) {
             // nothing under this test in the release
         }
         // fall through
-    case ATTR_OB:
+    case L_OB:
         return;
         break;
     }
@@ -1414,7 +1414,7 @@ void game_PlayBound(GameInfo *game)
         GSND_JikkyoBound(&plyr->ball, plyr);
     }
 
-    if (RwV3dDotProduct(&plyr->ball.prev_v, &plyr->ball.velocity) < 0.0f && plyr->ball.attr == ATTR_GREEN
+    if (RwV3dDotProduct(&plyr->ball.prev_v, &plyr->ball.velocity) < 0.0f && plyr->ball.attr == L_GREEN
             && plyr->swing.hitpos.y == -2.0f && plyr->swing.club >= CLUB_IRON_9) {
         gsnd_FlgBackSpin = 1;
     }
@@ -1433,7 +1433,7 @@ void game_PlayBound(GameInfo *game)
     }
 
     if (fabsf(RwV3dDotProduct(&plyr->ball.prev_v, &plyr->ball.hit.Normal)) < 0.025f
-            && (plyr->ball.bound_cnt != 1 || plyr->ball.attr != ATTR_BUNKER)) {
+            && (plyr->ball.bound_cnt != 1 || plyr->ball.attr != L_BUNKER)) {
         return;
     }
 

@@ -67,10 +67,10 @@ Copies a score to where the boards and the opening program read it
 */
 void game_NpcTransNpcScore(GameInfo *game, int player, int hole)
 {
-    if (player < 7) {
+    if (player < GOLF_PLAYER_MAX) {
         GLB_common->Player[player].Score[hole] = game_npc_info[player].score[hole];
     } else {
-        GLB_common->NpcPlayer[player - 7].Score[hole] = game_npc_info[player].score[hole];
+        GLB_common->NpcPlayer[player - GOLF_PLAYER_MAX].Score[hole] = game_npc_info[player].score[hole];
     }
 }
 
@@ -580,12 +580,12 @@ static void game_NpcSetGroupMember(GameInfo *game)
             break;
         }
         if (GLB_common->NpcPlayer[i].NowPlay == tour) {
-            game_npc_member[j] = i + 7;
+            game_npc_member[j] = i + GOLF_PLAYER_MAX;
             j++;
         }
     }
 
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < GOLF_PLAYER_MAX; i++) {
         if (j >= 10) {
             break;
         }

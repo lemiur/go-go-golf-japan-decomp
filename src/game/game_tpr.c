@@ -5,10 +5,12 @@
 
 #include "common.h"
 
+enum { SPR_OBJ_RODER, SPR_OBJ_LODER, SPR_STR_NAME, SPR_OBJ_CUP, MAX_SPR_TR };
+
 static float tr_mojisize = 0.0f;    // the size of the congratulations
 static int tr_mojialpha = 64;       // alpha of the place while it moves in
 // the place, coming from the right and from the left (x of 0 and 1), the player (2) and the alpha of the rest (3)
-static GameSprParam tr_param[4];
+static GameSprParam tr_param[MAX_SPR_TR];
 
 /*
 ================
@@ -24,7 +26,7 @@ static void TrDispObject01(GameInfo *game, int trans, float size, int flag)
     LocalSpr cup;
     LocalSpr cong;
 
-    if (GLB_common->gameMode == 0) {
+    if (GLB_common->gameMode == GAMEV_TOUR) {
         j = game_NowPlayChk(game);
 
         if (j) {
@@ -36,7 +38,7 @@ static void TrDispObject01(GameInfo *game, int trans, float size, int flag)
     }
 
     if (flag >= 0) {
-        SPR_SetSprInfo(0, 0, &cong);
+        SPR_SetSprInfo(0, CONG, &cong);
         SPR_ScaleSprCent(&cong, 255, 56.0f, 24.0f, size, size);
     }
 }
@@ -52,10 +54,10 @@ static void TrDispOder(int rank, int trans, float rx, float lx, float y)
 {
     LocalSpr sp;
 
-    if (GLB_common->gameMode == 0) {
+    if (GLB_common->gameMode == GAMEV_TOUR) {
         SPR_SetSprInfo(2, rank, &sp);
     } else {
-        SPR_SetSprInfo(1, rank + 8, &sp);
+        SPR_SetSprInfo(1, rank + T01_WINR, &sp);
     }
 
     SPR_NormSpr(&sp, trans, 0, rx, y);
@@ -82,8 +84,8 @@ static void TrDispObject02(GameInfo *game, int no, float x, float y)
         SPR_NormSpr(&sp, 255, 0, x, y);
     }
 
-    if (GLB_common->gameMode == 0) {
-        SPR_SetSprInfo(4, 0, &sp);
+    if (GLB_common->gameMode == GAMEV_TOUR) {
+        SPR_SetSprInfo(4, CE_CUPNAME, &sp);
         SPR_NormSpr(&sp, 255, 0, 160.0f, 374.0f);
     }
 }
@@ -102,18 +104,18 @@ static int TrTourInit(GameInfo *game, Tsk *tsk)
     cup = game_NowPlayChk(game);
 
     SPR_ClrRasterData();
-    game_ReadTexture(game, 5, -1);
-    game_ReadTexture(game, 7, cup);
+    game_ReadTexture(game, GAME_STX_JOUI, -1);
+    game_ReadTexture(game, GAME_STX_CUP, cup);
 
     memset(tr_param, 0, sizeof(tr_param));
 
-    tr_param[0].x = 728.0f;
-    tr_param[1].x = -552.0f;
+    tr_param[SPR_OBJ_RODER].x = 728.0f;
+    tr_param[SPR_OBJ_LODER].x = -552.0f;
 
-    tr_param[2].x = 132.0f;
-    tr_param[2].y = 388.0f;
+    tr_param[SPR_STR_NAME].x = 132.0f;
+    tr_param[SPR_STR_NAME].y = 388.0f;
 
-    tr_param[3].alpha = 0;
+    tr_param[SPR_OBJ_CUP].alpha = 0;
 
     tr_mojisize = 0.0f;
     tr_mojialpha = 64;
@@ -131,17 +133,17 @@ The same for a game outside the tour
 static int TrMatchPlayInit(GameInfo *game, Tsk *tsk)
 {
     SPR_ClrRasterData();
-    game_ReadTexture(game, 5, -1);
+    game_ReadTexture(game, GAME_STX_JOUI, -1);
 
     memset(tr_param, 0, sizeof(tr_param));
 
-    tr_param[0].x = 728.0f;
-    tr_param[1].x = -552.0f;
+    tr_param[SPR_OBJ_RODER].x = 728.0f;
+    tr_param[SPR_OBJ_LODER].x = -552.0f;
 
-    tr_param[2].x = 152.0f;
-    tr_param[2].y = 368.0f;
+    tr_param[SPR_STR_NAME].x = 152.0f;
+    tr_param[SPR_STR_NAME].y = 368.0f;
 
-    tr_param[3].alpha = 0;
+    tr_param[SPR_OBJ_CUP].alpha = 0;
 
     tr_mojisize = 0.0f;
     tr_mojialpha = 64;
@@ -170,7 +172,7 @@ static int TrTourDisp(GameInfo *game, Tsk *tsk)
 
     SPR_SetDefaultRenderState();
 
-    trans = tr_param[3].alpha;
+    trans = tr_param[SPR_OBJ_CUP].alpha;
 
     TrDispObject01(game, trans, tr_mojisize, d_flag);
 
@@ -178,9 +180,9 @@ static int TrTourDisp(GameInfo *game, Tsk *tsk)
 
     i += game_SprChkAdd(&tr_mojisize, 1.0f, 0.02f);
 
-    tmp = tr_param[3].alpha;
+    tmp = tr_param[SPR_OBJ_CUP].alpha;
     i += game_SprChkAdd(&tmp, 255.0f, 5.0f);
-    tr_param[3].alpha = (int) tmp;
+    tr_param[SPR_OBJ_CUP].alpha = (int) tmp;
     if (i < 2) {
         return tsk->stat;
     }
@@ -203,25 +205,25 @@ static int TrTourDisp(GameInfo *game, Tsk *tsk)
         return 0xFFFF;
     }
 
-    TrDispOder(rank, trans, tr_param[0].x, tr_param[1].x, 144.0f);
+    TrDispOder(rank, trans, tr_param[SPR_OBJ_RODER].x, tr_param[SPR_OBJ_LODER].x, 144.0f);
 
-    TrDispObject02(game, no, tr_param[2].x, tr_param[2].y);
+    TrDispObject02(game, no, tr_param[SPR_STR_NAME].x, tr_param[SPR_STR_NAME].y);
 
     i = 0;
 
-    if (!game_SprChkSub(&tr_param[0].x, 88.0f, 40.0f)) {
-        tr_param[1].x += 40.0f;
+    if (!game_SprChkSub(&tr_param[SPR_OBJ_RODER].x, 88.0f, 40.0f)) {
+        tr_param[SPR_OBJ_LODER].x += 40.0f;
     } else {
         i++;
-        tr_param[1].x = 88.0f;
+        tr_param[SPR_OBJ_LODER].x = 88.0f;
         tr_mojialpha = 255;
     }
 
-    if (!game_SprChkAdd(&tr_param[2].x, 312.0f, 20.0f)) {
-        tr_param[2].y -= 20.0f;
+    if (!game_SprChkAdd(&tr_param[SPR_STR_NAME].x, 312.0f, 20.0f)) {
+        tr_param[SPR_STR_NAME].y -= 20.0f;
     } else {
         i++;
-        tr_param[2].y = 208.0f;
+        tr_param[SPR_STR_NAME].y = 208.0f;
     }
     if (i < 2) {
         return tsk->stat;
@@ -252,7 +254,7 @@ static int TrMatchPlayDisp(GameInfo *game, Tsk *tsk)
     int d_flag = -1;
     int min = 1000;
 
-    if (GLB_common->gameMode == 1) {
+    if (GLB_common->gameMode == GAMEV_MATCH) {
         player_no = 0;
         for (i = 0; i < game->player_num; i++) {
             if (!game->plyr_ary[i].pd) {
@@ -301,7 +303,7 @@ static int TrMatchPlayDisp(GameInfo *game, Tsk *tsk)
 
     SPR_SetDefaultRenderState();
 
-    trans = tr_param[3].alpha;
+    trans = tr_param[SPR_OBJ_CUP].alpha;
 
     TrDispObject01(game, trans, tr_mojisize, d_flag);
 
@@ -309,34 +311,34 @@ static int TrMatchPlayDisp(GameInfo *game, Tsk *tsk)
 
     i += game_SprChkAdd(&tr_mojisize, 1.0f, 0.02f);
 
-    tmp = tr_param[3].alpha;
+    tmp = tr_param[SPR_OBJ_CUP].alpha;
     i += game_SprChkAdd(&tmp, 255.0f, 5.0f);
-    tr_param[3].alpha = (int) tmp;
+    tr_param[SPR_OBJ_CUP].alpha = (int) tmp;
     if (i < 2) {
         return tsk->stat;
     }
 
     trans = tr_mojialpha;
 
-    TrDispOder(rank, trans, tr_param[0].x, tr_param[1].x, 164.0f);
+    TrDispOder(rank, trans, tr_param[SPR_OBJ_RODER].x, tr_param[SPR_OBJ_LODER].x, 164.0f);
 
-    TrDispObject02(game, no, tr_param[2].x, tr_param[2].y);
+    TrDispObject02(game, no, tr_param[SPR_STR_NAME].x, tr_param[SPR_STR_NAME].y);
 
     i = 0;
 
-    if (!game_SprChkSub(&tr_param[0].x, 88.0f, 40.0f)) {
-        tr_param[1].x += 40.0f;
+    if (!game_SprChkSub(&tr_param[SPR_OBJ_RODER].x, 88.0f, 40.0f)) {
+        tr_param[SPR_OBJ_LODER].x += 40.0f;
     } else {
         i++;
-        tr_param[1].x = 88.0f;
+        tr_param[SPR_OBJ_LODER].x = 88.0f;
         tr_mojialpha = 255;
     }
 
-    if (!game_SprChkAdd(&tr_param[2].x, 332.0f, 20.0f)) {
-        tr_param[2].y -= 20.0f;
+    if (!game_SprChkAdd(&tr_param[SPR_STR_NAME].x, 332.0f, 20.0f)) {
+        tr_param[SPR_STR_NAME].y -= 20.0f;
     } else {
         i++;
-        tr_param[2].y = 188.0f;
+        tr_param[SPR_STR_NAME].y = 188.0f;
     }
     if (i < 2) {
         return tsk->stat;
@@ -354,7 +356,7 @@ void game_TopRankingInit(GameInfo *game, Tsk *tsk)
 {
     int res = 0;
 
-    if (GLB_common->gameMode == 0) {
+    if (GLB_common->gameMode == GAMEV_TOUR) {
         res = TrTourInit(game, tsk);
     } else {
         res = TrMatchPlayInit(game, tsk);
@@ -372,7 +374,7 @@ void game_TopRankingTsk01(GameInfo *game, Tsk *tsk)
 {
     int res = 0;
 
-    if (GLB_common->gameMode == 0) {
+    if (GLB_common->gameMode == GAMEV_TOUR) {
         res = TrTourDisp(game, tsk);
     } else {
         res = TrMatchPlayDisp(game, tsk);

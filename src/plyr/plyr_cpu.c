@@ -128,7 +128,7 @@ static void plyr_SeriousFlagCheck(Plyr *plyr, Plyr *opp_plyr)
         }
     }
 
-    if (plyr->ball.attr == ATTR_PONDB && remain <= 30.0f) {
+    if (plyr->ball.attr == L_PONDB && remain <= 30.0f) {
         if (p_score + 5 <= c_score) {
             plyr->cpu.seriousFlag |= 0x20;
             return;
@@ -197,39 +197,39 @@ static void plyr_CheckMiss(Plyr *plyr, Plyr *opp_plyr)
     }
 
     switch (plyr->ball.attr) {
-    case ATTR_OB:
-    case ATTR_ETCOB:
+    case L_OB:
+    case L_ETCOB:
         break;
-    case ATTR_FAIRWAY:
+    case L_FAIRWAY:
         plyr->cpu.missFlag = 2;
         break;
-    case ATTR_FAIRWAYEDGE:
+    case L_FAIRWAYEDGE:
         plyr->cpu.missFlag = 5;
         break;
-    case ATTR_ROUGH:
+    case L_ROUGH:
         plyr->cpu.missFlag = 2;
         break;
-    case ATTR_PONDS:
-    case ATTR_PONDB:
-    case ATTR_WATER:
-    case ATTR_SEA:
-    case ATTR_FALL:
+    case L_PONDS:
+    case L_PONDB:
+    case L_WATER:
+    case L_SEA:
+    case L_FALL:
         plyr->cpu.missFlag = 1;
         break;
-    case ATTR_BUNKER:
+    case L_BUNKER:
         plyr->cpu.missFlag = 6;
         break;
-    case ATTR_GREENEDGE:
+    case L_GREENEDGE:
         plyr->cpu.missFlag = 1;
         break;
-    case ATTR_TEE:
+    case L_TEE:
         plyr->cpu.missFlag = 6;
         break;
-    case ATTR_ROAD:
-    case ATTR_BRIDGE:
+    case L_ROAD:
+    case L_BRIDGE:
         plyr->cpu.missFlag = 6;
         break;
-    case ATTR_DIPOT:
+    case L_DIPOT:
         plyr->cpu.missFlag = 3;
         break;
     default:

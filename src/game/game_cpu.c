@@ -41,7 +41,7 @@ void game_CpuSlctShotPoint(GameInfo *game)
 
     img_stroke_num_remain = CalcRemainShotNumImage(game, plyr);
 
-    if (GLB_common->gameMode == 4) {
+    if (GLB_common->gameMode == GAMEV_PLAYDEMO) {
         shot_level = 0;
     } else {
         shot_level = CalcShotLv(plyr, img_stroke_num_remain);
@@ -140,16 +140,16 @@ int CalcRemainShotNumImage(GameInfo *game, Plyr *plyr)
     }
 
     switch (plyr->pd->Rank) {
-    case 0:
+    case PLAYER_RANK_KEN:
         img_score_ofs_by_plyr = 1;
         break;
-    case 1:
+    case PLAYER_RANK_PRO:
         img_score_ofs_by_plyr = 0;
         break;
-    case 2:
+    case PLAYER_RANK_TPRO:
         img_score_ofs_by_plyr = -1;
         break;
-    case 3:
+    case PLAYER_RANK_WPRO:
         img_score_ofs_by_plyr = -2;
         break;
     default:
@@ -203,7 +203,7 @@ int CalcShotLv(Plyr *plyr, int img_stroke_num_remain)
     } else if (img_stroke_num_remain - (willShotTillCupin + 1) < 2) {
         shotLv = 1;
     } else if (img_stroke_num_remain - (willShotTillCupin + 1) == 2) {
-        if (plyr->swing.ball.shot_attr == ATTR_GREEN) {
+        if (plyr->swing.ball.shot_attr == L_GREEN) {
             shotLv = 2;
         } else if (willShotTillCupin < 2) {
             shotLv = 2;
@@ -215,7 +215,7 @@ int CalcShotLv(Plyr *plyr, int img_stroke_num_remain)
             }
         }
     } else {
-        if (plyr->swing.ball.shot_attr == ATTR_GREEN) {
+        if (plyr->swing.ball.shot_attr == L_GREEN) {
             shotLv = 2;
         } else if (willShotTillCupin < 2) {
             if (plyr->rand1shot[0] & 1) {

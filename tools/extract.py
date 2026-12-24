@@ -1,6 +1,7 @@
 """Generate the project's shared headers and function list from the debug info of the release's executable (config/game.json).
 
   include/types.h       every type the game's own files use, once each
+  include/constants.h   the enums without a tag that several files have: the names of the original's constants
   include/functions.h   prototypes of the game's global functions; it includes library.h, which is written by hand
   include/globals.h     extern declarations of the game's global variables
   config/functions.csv  every game function: address, size, file, static, name, prototype
@@ -305,6 +306,33 @@ def users(elf, rows, variables, start, size):
     return found
 
 
+def constants(units, folder, types):
+    """The enums without a tag that more than one file has: they come from headers. -> (the text of constants.h, the part for opening.h)
+
+    An enum of a header is recorded in every file that included it, used or not. The names of the headers aren't recorded, so the enums stand
+    here in groups that the same files have. One that a single file has stands in that file; rules compares it with the debug info. types: types.h has those with a typedef."""
+    seen, own = {}, {u[0] for u in units}
+    for src, _folder, _adr, ty, *_rest in units:
+        for num, node in ty.t.items():
+            if node[0] == "enum" and not ty.name.get(num, ("", ""))[1].strip() and f" {node[1][0][0]} = " not in types and node[1][0][0] != "__no_type_class":       # GCC's own
+                seen.setdefault(tuple(node[1]), []).append(src)
+    groups = {}
+    for values, files in seen.items():
+        if len(set(files)) > 1:
+            groups.setdefault(tuple(sorted(set(files))), []).append(values)
+    program = {f for f in own if f.startswith(folder)}
+    everywhere, game, opening, core = [], [], [], None
+    for files, enums in sorted(groups.items(), key=lambda g: (-len(g[0]), g[0])):
+        inside = set(files) <= program
+        core = core or inside and set(files)        # the largest group of the program: the files that include its header. The movie player's don't
+        to = opening if inside and set(files) & core else everywhere if set(files) & program else game
+        to.append(f"// {len(files)} files" + (": " + ", ".join(files) if len(files) <= 10 else "") + "\n"
+                  + "\n".join("enum {\n" + ",\n".join(f"    {n} = {v}" for n, v in values) + "\n};" for values in enums) + "\n")
+    note = ("// The constants of the original, by their recorded names: the debug info keeps an enum without a tag in every file that included it.\n"
+            "// The line above each group says how many files have it. Use a name only in those files; rules checks it.\n\n")
+    return note + "\n".join(everywhere) + f"\n#ifndef HH_OPENING_H    // {folder} has other versions of these: opening.h\n\n" + "\n".join(game) + "\n#endif\n", "\n".join(opening)
+
+
 def variadic(elf, f, size):
     """Is it declared with "..."?  The debug info doesn't say, but the function starts by saving every argument register
     after its last parameter: sd $a2,N($fp); sd $a3,N+8($fp) ... sd $t3. Not further than its own size: InitKanjiFont has 40 bytes,
@@ -389,11 +417,14 @@ def main():
             w.writerow(head)
             w.writerows(data)
     types, program_checks = h.emit_program()
+    shared, program = constants(units, folder, "\n".join(h.out))
+    write("include/constants.h", guard("HH_CONSTANTS_H", shared))
     write(f"include/{header}", guard(f"HH_{header[:-2].upper()}_H", f"// {header} -- what the files of {folder} include in place of common.h\n//\n"
           f"// {folder} was a program of its own, with headers of its own. The game has other versions of these types, and one global has another type\n"
           "// there. Those get other names while the shared headers are read. RULE-EXCEPTION: R1, the original has both; the debug info of\n"
           f"// each file of {folder} records these types, and tools/extract.py (PROGRAM) has the evidence for the global\n\n"
           + "".join(f"#define {n} Game_{n}\n" for n in renamed) + '#include "common.h"\n' + "".join(f"#undef {n}\n" for n in renamed) + "\n" + "\n".join(types) + "\n\n"
+          + "// The constants of these files (constants.h has those of the game)\n\n" + program + "\n"
           + "".join(f"// {why}\nextern {kind} {n};    // 0x{globs[n][2]:08X}\n" for n, (kind, why) in views.items())))
     macros = ("#define CAT2(a, b) a##b\n#define CAT(a, b) CAT2(a, b)\n"
               "#define SIZE(t, n) typedef char CAT(size_, __LINE__)[sizeof(t) == (n) ? 1 : -1];\n"

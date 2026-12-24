@@ -3144,6 +3144,119 @@ static const char *unit_of(const File *f, const char *function)
     return first ? first : f->name;
 }
 
+// ---------------------------------------------------------------- R5: the names of constants
+//
+// An enum without a tag is recorded in every file that included it, used or not. So the debug info has the names of the constants, and
+// it tells which files could use them.
+
+static int same_enum(const TypeDef *d, const Type *e)
+{
+    int same = d->nfield == e->nmember;
+    for (int i = 0; same && i < d->nfield; i++) {
+        same = d->field[i].value == e->member[i].bit && !strcmp(d->field[i].name, e->member[i].name);
+    }
+    return same;
+}
+
+static int cmp_pointer(const void *a, const void *b)
+{
+    uintptr_t x = (uintptr_t) *(const char *const *) a, y = (uintptr_t) *(const char *const *) b;
+    return (x > y) - (x < y);
+}
+
+static int is_constant(const char *word)                     // word: as intern() gives it
+{
+    static const char **name;
+    static int n;
+    for (int i = 0; !name && i < debug.nconstants; i++) {    // each enum once is enough, but the list is short
+        for (int k = i; k < debug.nconstants; k++) {
+            n += debug.constants[k]->nmember;
+        }
+        name = xalloc((size_t) n * sizeof *name);
+        n = 0;
+        for (int k = i; k < debug.nconstants; k++) {
+            for (int m = 0; m < debug.constants[k]->nmember; m++) {
+                name[n++] = intern(debug.constants[k]->member[m].name, strlen(debug.constants[k]->member[m].name));
+            }
+        }
+        qsort(name, (size_t) n, sizeof *name, cmp_pointer);
+    }
+    return n && bsearch(&word, name, (size_t) n, sizeof *name, cmp_pointer) != NULL;
+}
+
+static void check_constants(File *f, const char *unit)
+{
+    int known = 0, first = debug.nconstants, end = 0;        // the file's own enums are neighbours
+    for (int i = 0; i < debug.nfunc; i++) {
+        known += !strcmp(debug.func[i].file, unit);
+    }
+    for (int i = 0; i < debug.nconstants; i++) {
+        if (!strcmp(debug.constants[i]->file, unit)) {
+            first = i < first ? i : first;
+            end = i + 1;
+        }
+    }
+    if (!known) {
+        return;
+    }
+    for (int k = 0; k < f->ntype; k++) {
+        const TypeDef *d = &f->type[k];
+        int found = d->kind[0] != 'e' || d->name || (k + 1 < f->ntype && f->type[k + 1].kind[0] == 't' && f->type[k + 1].line == d->line);
+        for (int i = first; !found && i < end; i++) {
+            found = same_enum(d, debug.constants[i]);
+        }
+        if (!found) {
+            report(f, d->line, NULL, "R5", 1, "enum { %s ... }: the debug info has no enum with these names and values for this file", d->nfield ? d->field[0].name : "");
+        }
+    }
+    for (int i = first; f->nfunc >= known && i < end; i++) {                           // only in a finished file
+        int users = 0, declared = 0;
+        const Type *e = debug.constants[i];
+        for (int k = 0; k < debug.nconstants; k++) {         // a header's enum is no business of the file
+            users += k != i && debug.constants[k]->nmember == e->nmember && !strcmp(debug.constants[k]->member[0].name, e->member[0].name)
+                     && debug.constants[k]->member[0].bit == e->member[0].bit && !strcmp(debug.constants[k]->member[e->nmember - 1].name, e->member[e->nmember - 1].name);
+        }
+        for (int k = 0; !users && k < f->ntype; k++) {
+            declared |= f->type[k].kind[0] == 'e' && same_enum(&f->type[k], e);
+        }
+        if (!users && !declared) {
+            report(f, 1, NULL, "R5", 0, "the debug info has enum { %s ... } for this file alone, and it isn't declared here", e->member[0].name);
+        }
+    }
+    for (int k = 0; k < f->t.n; k++) {
+        const Tok *t = &f->t.t[k];
+        int here = 0;
+        if (t->kind != T_WORD || t->macro || (k && (is(t - 1, ".") || is(t - 1, "->"))) || !is_constant(t->s)) {
+            continue;
+        }
+        for (int i = first; !here && i < end; i++) {
+            for (int m = 0; !here && m < debug.constants[i]->nmember; m++) {
+                here = !strcmp(debug.constants[i]->member[m].name, t->s);
+            }
+        }
+        const char *in = NULL;
+        if (k && t[-1].kind == T_WORD && !one_of(t[-1].s, "|case|return|else|sizeof|")) {
+            here = 1;                                        // TYPE NAME: declares something of that name
+        }
+        for (int i = 0; !here && i < f->nfunc; i++) {
+            const Function *fn = &f->func[i];
+            if (t->line >= fn->first_line && t->line <= fn->last_line) {
+                const DebugFunc *d = find_debug(unit, fn->name);
+                in = fn->name;
+                for (int m = 0; d && m < d->nparam + d->nlocal; m++) {               // a variable of that name
+                    here |= !strcmp(m < d->nparam ? d->param[m].name : d->local[m - d->nparam].name, t->s);
+                }
+            }
+        }
+        if (!in && k && is(t - 1, "*") && k + 1 < f->t.n && (is(t + 1, ",") || is(t + 1, ")"))) {
+            here = 1;                                        // a parameter in a prototype
+        }
+        if (!here) {
+            report(f, t->line, in, "R5", 1, "%s: the debug info has this name, but not in this file", t->s);
+        }
+    }
+}
+
 static void check_file(File *f)
 {
     checking = f;
@@ -3155,6 +3268,7 @@ static void check_file(File *f)
         report(f, f->asm_include[i], NULL, "R18", 1, "included assembly");
     }
     check_types(f);
+    check_constants(f, checking_unit);
     if (f->missing) {
         report(f, f->missing, NULL, "R25", 0, "this includes a header that isn't in the project, so calls are not checked for prototypes");
     }

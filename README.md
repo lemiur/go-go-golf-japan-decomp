@@ -58,7 +58,7 @@ instructions.
 | Path | |
 |---|---|
 | `src/` | the decompiled C, in the original's folders. `opening/` was a program of its own: the menus, the tournaments and the memory card. `kernelRW/` was next to the game's folder |
-| `include/types.h`, `functions.h`, `globals.h`, `opening.h` | generated from the debug info; don't edit |
+| `include/types.h`, `constants.h`, `functions.h`, `globals.h`, `opening.h` | generated from the debug info; don't edit |
 | `include/library.h` | the library functions the game calls, written by hand from their public interfaces, and the macros |
 | `config/` | the compiler settings, and generated lists of every function, variable and symbol |
 | `tools/` | the build, the comparison and the drafting tools, from the Hard Hitter projects. [Hard Hitter Tennis](https://github.com/lemiur/hard-hitter-tennis-decomp) has their self-tests |
@@ -67,7 +67,7 @@ instructions.
 
 ## Open
 
-- About 1,200 constants have names in the debug info that the source doesn't use yet (NOTES.md, "Open").
+- The constants have their recorded names, but the bytes can't show whether a name is the right one at each place (NOTES.md, "Open").
 - The game was never run for this project. What the comments say about screens, sounds and bugs comes from reading the code.
 - There is no link step: functions are compared one by one, and no complete executable is built.
 - RenderWare, Sony's libraries and the C library are not part of the functions counted here.

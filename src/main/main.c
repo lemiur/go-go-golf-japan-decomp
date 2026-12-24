@@ -51,7 +51,7 @@ void playmain(void)
     main_InitGlb();
     main_InitRw();
     sceGsSyncVCallback(main_vin_func);
-    i = MEM_SetType(MEM_TYPE_DBG_FONT);
+    i = MEM_SetType(MAGSYS_MEMTYPE_DBG_FONT);
     DBG_FontInitialize(NULL);
     MEM_SetType(i);
 
@@ -61,7 +61,7 @@ void playmain(void)
     main_vout_enable_backup = EnableIntc(3);
     UTL_InitMdul(320.0f, 224.0f);
     LGT_InitMdul();
-    i = MEM_SetType(MEM_TYPE_CAM);
+    i = MEM_SetType(MAGSYS_MEMTYPE_CAM);
     CAM_InitMdul(GLB_world, 2, 640, 448);
     DBG_SetErrCbFunc(UTL_DispErrFunc);
     MEM_SetType(i);
@@ -194,15 +194,15 @@ void main_CheckCommonPlayer(PlayerData *pd, int no)
 
     pd->no = no;
 
-    if (pd->Status > 2) {
+    if (pd->Status > PLYR_HOLE_EXIST) {
         main_CheckCommonWarning();
         printf("commonPlayer:Status ,%dError!!!!!!!!!!!!!!!!!!!!\n", pd->Status);
-        pd->Status = 2;
+        pd->Status = PLYR_HOLE_EXIST;
     }
-    if (pd->Ope_Method > 4) {
+    if (pd->Ope_Method > PRIM_ITEM_COM) {
         main_CheckCommonWarning();
         printf("commonPlayer:Ope_Method ,%dError!!!!!!!!!!!!!!!!!!!!\n", pd->Ope_Method);
-        pd->Ope_Method = 0;
+        pd->Ope_Method = PRIM_ITEM_CON1;
     }
 
     for (i = 0; i < 13; i++) {
@@ -216,11 +216,12 @@ void main_CheckCommonPlayer(PlayerData *pd, int no)
         pd->strName[0] = '\0';
     }
 
-    if (pd->PlayerType > 6) {
+    if (pd->PlayerType > GOLF_PLAYER_WARREN) {
         main_CheckCommonWarning();
         printf("commonPlayer:PlayerType ,%dError!!!!!!!!!!!!!!!!!!!!\n", pd->PlayerType);
     }
-    pd->PlayerType = 4;    // BUG: always, not only when it is wrong, so all players share the club bonuses of player 4
+    // BUG: always, not only when it is wrong, so all players share the club bonuses of Kanzo
+    pd->PlayerType = GOLF_PLAYER_KANZO;
 
     if (pd->Straight.JyukuExp < 0.0f || pd->Straight.JyukuExp > 100.0f) {
         main_CheckCommonWarning();
@@ -276,7 +277,7 @@ void main_CheckCommonPlayer(PlayerData *pd, int no)
         pd->Low.Soshitsu = 0;
         main_CheckCommonWarning();
     }
-    for (i = 0; i < 14; i++) {
+    for (i = 0; i < CLUB_MAX; i++) {
         pd->HavingClub[i] = 1;
     }
 
@@ -337,9 +338,9 @@ void main_CheckCommonPlayer(PlayerData *pd, int no)
         pd->NpcPoint.tokui_club = 1;
         main_CheckCommonWarning();
     }
-    if (pd->Rank > 3) {
+    if (pd->Rank > PLAYER_RANK_WPRO) {
         printf("commonPlayer:Rank ,%dError!!!!!!!!!!!!!!!!!!!!\n", pd->Rank);
-        pd->Rank = 0;
+        pd->Rank = PLAYER_RANK_KEN;
         main_CheckCommonWarning();
     }
 
@@ -521,18 +522,18 @@ void main_CheckCommon(void)
         main_CheckCommonWarning();
     }
 
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < GOLF_PLAYER_MAX; i++) {
         main_CheckCommonPlayer(&GLB_common->Player[i], i);
     }
     for (i = 0; i < 60; i++) {
         main_CheckCommonNpc(&GLB_common->NpcPlayer[i], i);
     }
 
-    if (GLB_common->ParentProgram != 1) {
+    if (GLB_common->ParentProgram != PARENT_OPENING) {
         main_CheckCommonWarning();
     }
 
-    if (GLB_common->gameMode < 0 || GLB_common->gameMode > 4) {
+    if (GLB_common->gameMode < 0 || GLB_common->gameMode > GAMEV_PLAYDEMO) {
         main_CheckCommonWarning();
     }
 
@@ -550,7 +551,7 @@ void main_CheckCommon(void)
         main_CheckCommonWarning();
     }
 
-    if (GLB_common->opJobMode == 0 || GLB_common->opJobMode > 4) {
+    if (GLB_common->opJobMode == OPJOBMODE_FIRST || GLB_common->opJobMode > OPJOBMODE_TOUR_RET) {
         main_CheckCommonWarning();
     }
 }
@@ -569,7 +570,7 @@ void main_InitCommon(void)
     GLB_common->randSeed = 0;
     GLB_common->Option_Inf.Stereo_flg = 1;
     GLB_common->SaveModule = 2;
-    GLB_common->weather = 0;
+    GLB_common->weather = WEATHER_SUNNY;
     GLB_common->nMonth = 0;
     GLB_common->nDate = 0;
     GLB_common->nDay = 0;
@@ -578,17 +579,17 @@ void main_InitCommon(void)
     GLB_common->course = 0;
 
     GLB_common->nYear = 2000;
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < GOLF_PLAYER_MAX; i++) {
         main_InitCommonPlayer(&GLB_common->Player[i], i);
     }
     for (i = 0; i < 60; i++) {
         main_InitCommonNpc(&GLB_common->NpcPlayer[i], i);
     }
 
-    GLB_common->ParentProgram = 1;
+    GLB_common->ParentProgram = PARENT_OPENING;
     GLB_common->argument[0] = '\0';
 
-    GLB_common->gameMode = 0;
+    GLB_common->gameMode = GAMEV_TOUR;
 
     strcpy(GLB_common->strName, "プロテスト");
     GLB_common->money = 10000;
@@ -616,10 +617,10 @@ void main_InitCommonPlayer(PlayerData *pd, int no)
     int i;
 
     pd->no = no;
-    pd->Status = 2;
-    pd->Ope_Method = 0;
+    pd->Status = PLYR_HOLE_EXIST;
+    pd->Ope_Method = PRIM_ITEM_CON1;
     strcpy(pd->strName, name[no]);
-    pd->PlayerType = 0;
+    pd->PlayerType = GOLF_PLAYER_ARASHI;
     pd->Straight.Soshitsu = initDataSoshitsu[no][0];
     pd->Draw.Soshitsu = initDataSoshitsu[no][1];
     pd->Fade.Soshitsu = initDataSoshitsu[no][2];
@@ -644,7 +645,7 @@ void main_InitCommonPlayer(PlayerData *pd, int no)
     pd->High.JyukuExp = jyukuren;
     pd->Low.JyukuExp = jyukuren;
 
-    for (i = 0; i < 14; i++) {
+    for (i = 0; i < CLUB_MAX; i++) {
         pd->HavingClub[i] = 1;
     }
     pd->Points = 0;
@@ -667,7 +668,7 @@ void main_InitCommonPlayer(PlayerData *pd, int no)
     pd->NpcPoint.course[2] = 0;
     pd->NpcPoint.biggame = 0;
     pd->NpcPoint.tokui_club = 1;
-    pd->Rank = 0;
+    pd->Rank = PLAYER_RANK_KEN;
     pd->RankUpCnt = 0;
 
     pd->PlayerST = no ? 2 : 0;
@@ -785,7 +786,7 @@ void main_InitCommonNpc(NpcPlayer *pd, int no)
     pd->AllGameNum = 0;
     pd->ShotPatnum = 0;
     pd->DriverDistance = 0;
-    pd->NowPlay = 0;
+    pd->NowPlay = PLYR_TOUR_NONE;
     pd->GoodShotNum = 0;
     pd->EagleNum = 0;
     pd->BdNum = 0;
@@ -817,12 +818,12 @@ void main_InitRw(void)
     int i;    // unused as well
     int mt;
 
-    mt = MEM_SetType(MEM_TYPE_RW_INIT);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_RW_INIT);
     RWInit();
 
     bbox.inf.x = bbox.inf.y = bbox.inf.z = -10000.0f;
     bbox.sup.x = bbox.sup.y = bbox.sup.z = 10000.0f;
-    MEM_SetType(MEM_TYPE_FIRST_WORLD);
+    MEM_SetType(MAGSYS_MEMTYPE_FIRST_WORLD);
     GLB_world = RpWorldCreate(&bbox);
 
     main_tex_dic = RwTexDictionaryCreate();

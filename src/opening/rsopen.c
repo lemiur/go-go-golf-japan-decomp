@@ -46,8 +46,8 @@ static void PlayerRankUpNpcUp(void)
 ================
 PlayerRankChk
 
-Promotes the player: to 1 (pro) with one of the first five places in the pro test, to 2 (top pro) and 3 (world pro) by the prize
-money of the year. It is declared with a result, but returns none
+Promotes the player: to pro with one of the first five places in the pro test, to top pro and world pro by the prize money of the
+year. It is declared with a result, but returns none
 ================
 */
 static u_char PlayerRankChk(void)
@@ -58,29 +58,29 @@ static u_char PlayerRankChk(void)
     pno = opPlayerNoGet();
 
     switch (common.Player[pno].Rank) {
-    case 0:
+    case PLAYER_RANK_KEN:
         for (iii = 0; iii < 5; iii++) {
             if (jyunibuf[0][iii] == pno) {
-                common.Player[pno].Rank = 1;
+                common.Player[pno].Rank = PLAYER_RANK_PRO;
                 PlayerRankUpNpcUp();
                 printf("自分（%s）がPROになりました！\n", common.Player[pno].strName);
                 oqFlag = 1;
             }
         }
         break;
-    case 1:
+    case PLAYER_RANK_PRO:
         if (common.Player[pno].YearJapanPrize + common.Player[pno].YearWorldPrize >= 20000) {
-            common.Player[pno].Rank = 2;
+            common.Player[pno].Rank = PLAYER_RANK_TPRO;
             printf("自分（%s）がTOPPROになりました！\n", common.Player[pno].strName);
         }
         break;
-    case 2:
+    case PLAYER_RANK_TPRO:
         if (common.Player[pno].YearWorldPrize >= 100000) {
-            common.Player[pno].Rank = 3;
+            common.Player[pno].Rank = PLAYER_RANK_WPRO;
             printf("自分（%s）がWORLDPROになりました！\n", common.Player[pno].strName);
         }
         break;
-    case 3:
+    case PLAYER_RANK_WPRO:
         break;
     }
 }
@@ -108,9 +108,9 @@ static void nPlayerRankChk(void)
             continue;
         }
         switch (common.Player[i].Rank) {
-        case 0:
+        case PLAYER_RANK_KEN:
             if (jyunibuf[0][0] == i) {
-                common.Player[i].Rank = 1;
+                common.Player[i].Rank = PLAYER_RANK_PRO;
                 common.Player[i].RankUpCnt = 0;
                 jyukuflg = 1;
                 printf("%sがPROになりました（優勝で）！\n", common.Player[i].strName);
@@ -118,28 +118,28 @@ static void nPlayerRankChk(void)
 
             if (common.Player[i].RankUpCnt) {
                 if (--common.Player[i].RankUpCnt == 0) {
-                    common.Player[i].Rank = 1;
+                    common.Player[i].Rank = PLAYER_RANK_PRO;
                     common.Player[i].RankUpCnt = 0;
                     jyukuflg = 1;
                     printf("%sがPROになりました（カウンタで）！\n", common.Player[i].strName);
                 }
             }
             break;
-        case 1:
+        case PLAYER_RANK_PRO:
             if (common.Player[i].YearJapanPrize + common.Player[i].YearWorldPrize >= 20000) {
-                common.Player[i].Rank = 2;
+                common.Player[i].Rank = PLAYER_RANK_TPRO;
                 jyukuflg = 1;
                 printf("%sがTOPPROになりました！\n", common.Player[i].strName);
             }
             break;
-        case 2:
+        case PLAYER_RANK_TPRO:
             if (common.Player[i].YearWorldPrize >= 100000) {
-                common.Player[i].Rank = 3;
+                common.Player[i].Rank = PLAYER_RANK_WPRO;
                 jyukuflg = 1;
                 printf("%sがWORLDPROになりました！\n", common.Player[i].strName);
             }
             break;
-        case 3:
+        case PLAYER_RANK_WPRO:
             break;
         }
 
@@ -154,19 +154,19 @@ static void nPlayerRankChk(void)
             common.Player[i].Low.JyukuExp = j;
 
             switch (PlayerInitData0[i].tokui) {
-            case 0:
+            case BL_STRAIGHT:
                 common.Player[i].Straight.JyukuExp = jtokui;
                 break;
-            case 1:
+            case BL_DRAW:
                 common.Player[i].Draw.JyukuExp = jtokui;
                 break;
-            case 2:
+            case BL_FADE:
                 common.Player[i].Fade.JyukuExp = jtokui;
                 break;
-            case 3:
+            case BL_HIGH:
                 common.Player[i].High.JyukuExp = jtokui;
                 break;
-            case 4:
+            case BL_LOW:
                 common.Player[i].Low.JyukuExp = jtokui;
                 break;
             }
@@ -187,7 +187,7 @@ static void PlayerNowPlaySet(void)
     int ii;
     u_char c;
     u_char *jyunibufpt;
-    u_char nowp[5] = { 1, 2, 3, 4, 5 };
+    u_char nowp[5] = { NOWPLAY_KEN, NOWPLAY_JPN_B, NOWPLAY_JPN_A, NOWPLAY_WORLD_B, NOWPLAY_WORLD_A };
 
     for (i = 0; i < 7; i++) {
         c = nowplay2idx(common.Player[i].NowPlay);
@@ -203,7 +203,7 @@ static void PlayerNowPlaySet(void)
         switch (ii) {
         case 0:
             if (common.Player[i].Rank) {
-                if (common.Player[i].NowPlay < 5) {
+                if (common.Player[i].NowPlay < NOWPLAY_WORLD_A) {
                     common.Player[i].NowPlay = nowp[c + 1];
                 }
             }
@@ -218,16 +218,16 @@ static void PlayerNowPlaySet(void)
                 common.Player[i].NowPlay = nowp[c + 1];
             }
 
-            if (common.nMonth == 6 && common.Player[i].NowPlay == 5) {
-                common.Player[i].NowPlay = 4;
+            if (common.nMonth == 6 && common.Player[i].NowPlay == NOWPLAY_WORLD_A) {
+                common.Player[i].NowPlay = NOWPLAY_WORLD_B;
             }
 
-            if (common.nMonth == 6 && common.Player[i].NowPlay == 3) {
-                common.Player[i].NowPlay = 2;
+            if (common.nMonth == 6 && common.Player[i].NowPlay == NOWPLAY_JPN_A) {
+                common.Player[i].NowPlay = NOWPLAY_JPN_B;
             }
             break;
         default:
-            if (common.Player[i].NowPlay >= 3) {
+            if (common.Player[i].NowPlay >= NOWPLAY_JPN_A) {
                 common.Player[i].NowPlay = nowp[c - 1];
             }
             break;
@@ -314,7 +314,7 @@ static u_long jyuniMoney(u_char pno)
     int i;
 
     if (pno >= 7) {
-        if ((np = common.NpcPlayer[pno - 7].NowPlay) != 0) {
+        if ((np = common.NpcPlayer[pno - 7].NowPlay) != NOWPLAY_NOT) {
             np--;
             for (i = 0; i < 10; i++) {
                 if (jyunibuf[np][i] == pno) {
@@ -323,7 +323,7 @@ static u_long jyuniMoney(u_char pno)
             }
         }
     } else {
-        if ((np = common.Player[pno].NowPlay) != 0) {
+        if ((np = common.Player[pno].NowPlay) != NOWPLAY_NOT) {
             np--;
             for (i = 0; i < 10; i++) {
                 if (jyunibuf[np][i] == pno) {
@@ -352,27 +352,27 @@ static void PlayerMoneyAdd(void)
     for (i = 0; i < 7; i++) {
         money = jyuniMoney(i);
         switch (common.Player[i].NowPlay) {
-        case 1:
+        case NOWPLAY_KEN:
             ymoney = &common.Player[i].YearJapanPrize;
             amoney = &common.Player[i].AllJapanPrize;
             break;
-        case 5:
+        case NOWPLAY_WORLD_A:
             ymoney = &common.Player[i].YearWorldPrize;
             amoney = &common.Player[i].AllWorldPrize;
             break;
-        case 4:
+        case NOWPLAY_WORLD_B:
             ymoney = &common.Player[i].YearWorldPrize;
             amoney = &common.Player[i].AllWorldPrize;
             break;
-        case 3:
+        case NOWPLAY_JPN_A:
             ymoney = &common.Player[i].YearJapanPrize;
             amoney = &common.Player[i].AllJapanPrize;
             break;
-        case 2:
+        case NOWPLAY_JPN_B:
             ymoney = &common.Player[i].YearJapanPrize;
             amoney = &common.Player[i].AllJapanPrize;
             break;
-        case 0:
+        case NOWPLAY_NOT:
             continue;
             break;
         }
@@ -384,27 +384,27 @@ static void PlayerMoneyAdd(void)
     for (i = 0; i < 60; i++) {
         money = jyuniMoney(i + 7);
         switch (common.NpcPlayer[i].NowPlay) {
-        case 1:
+        case NOWPLAY_KEN:
             ymoney = &common.NpcPlayer[i].YearJapanPrize;
             amoney = &common.NpcPlayer[i].AllJapanPrize;
             break;
-        case 5:
+        case NOWPLAY_WORLD_A:
             ymoney = &common.NpcPlayer[i].YearWorldPrize;
             amoney = &common.NpcPlayer[i].AllWorldPrize;
             break;
-        case 4:
+        case NOWPLAY_WORLD_B:
             ymoney = &common.NpcPlayer[i].YearWorldPrize;
             amoney = &common.NpcPlayer[i].AllWorldPrize;
             break;
-        case 3:
+        case NOWPLAY_JPN_A:
             ymoney = &common.NpcPlayer[i].YearJapanPrize;
             amoney = &common.NpcPlayer[i].AllJapanPrize;
             break;
-        case 2:
+        case NOWPLAY_JPN_B:
             ymoney = &common.NpcPlayer[i].YearJapanPrize;
             amoney = &common.NpcPlayer[i].AllJapanPrize;
             break;
-        case 0:
+        case NOWPLAY_NOT:
             continue;
         }
 
@@ -474,32 +474,32 @@ void opgRankingScreen(void)
         WinNumSet();
 
         switch (common.Player[opPlayerNoGet()].Rank) {
-        case 0:
+        case PLAYER_RANK_KEN:
             rrr = 1;
             break;
-        case 1:
+        case PLAYER_RANK_PRO:
             rrr = 1;
             break;
-        case 2:
+        case PLAYER_RANK_TPRO:
             rrr = 1;
             break;
-        case 3:
+        case PLAYER_RANK_WPRO:
             rrr = 0;
             break;
         }
         WinNumTopGet(rrr);
 
         switch (common.Player[opPlayerNoGet()].Rank) {
-        case 0:
+        case PLAYER_RANK_KEN:
             rrr = 1;
             break;
-        case 1:
+        case PLAYER_RANK_PRO:
             rrr = 1;
             break;
-        case 2:
+        case PLAYER_RANK_TPRO:
             rrr = 1;
             break;
-        case 3:
+        case PLAYER_RANK_WPRO:
             rrr = 0;
             break;
         }
@@ -508,16 +508,16 @@ void opgRankingScreen(void)
         RankingSortBufSet();
 
         switch (common.Player[opPlayerNoGet()].Rank) {
-        case 0:
+        case PLAYER_RANK_KEN:
             rrr = 1;
             break;
-        case 1:
+        case PLAYER_RANK_PRO:
             rrr = 1;
             break;
-        case 2:
+        case PLAYER_RANK_TPRO:
             rrr = 1;
             break;
-        case 3:
+        case PLAYER_RANK_WPRO:
             rrr = 0;
             break;
         }
@@ -569,12 +569,18 @@ void opgRankingScreen(void)
     case 50:
         opModeSwInit();
 
-        opModeSw1 = 7;
+        opModeSw1 = OPMODESW_GI;
         break;
     default:
         break;
     }
 }
+
+enum {
+    SP_BACK, SP_LINE, SP_DSK0, SP_DSK1, SP_MTAL, SP_MTA0, SP_MOD1, SP_SETU, SP_S123, SP_LEAD, SP_SCOR,
+    SP_NAME, SP_SUJ0, SP_SUJ1, SP_SUJ2, SP_SUJ3, SP_OKU0, SP_MAN0, SP_KAI0, SP_YADO, SP_PSEN, SP_RANK,
+    SP_THTH, SP_NBUF, SP_RBUF
+};
 
 static ObjIni ObjData[] = {
     { "same/white", 0.5f, 0.5f, 2.0f, 2.0f, 0, -1 },
@@ -617,11 +623,11 @@ RwInt32 Round0(void)
     rt = 0;
 
     for (ii = 0; ii < 2; ii++) {
-        MetalRou(ObjNo[5] + ii);
-        CharaDiskRotate(ObjNo[ii + 2], ii * 2, 0, 2, 45, 1, 2);
-        if (obj[ObjNo[ii + 2]].flags == 1) {
-            TexCntReset(ObjNo[ii + 2]);
-            TexCntReset(ObjNo[5] + ii);
+        MetalRou(ObjNo[SP_MTA0] + ii);
+        CharaDiskRotate(ObjNo[ii + SP_DSK0], ii * 2, 0, 2, 45, 1, 2);
+        if (obj[ObjNo[ii + SP_DSK0]].flags == 1) {
+            TexCntReset(ObjNo[ii + SP_DSK0]);
+            TexCntReset(ObjNo[SP_MTA0] + ii);
             opSideStep ^= 1;
             rt = 1;
         }
@@ -658,68 +664,68 @@ static RwInt32 DispMode(void)
     }
     switch (Step1) {
     case 0:    // the textures
-        ObjNo[0] = TextureSetAll(ObjData, 1);
-        ObjNo[1] = Line2Set();
-        ObjNo[2] = CharaReadDisk(&Dfile[RrR * 2], 2);
-        ObjNo[3] = CopyTexture(ObjNo[2], 2, 1);
-        ObjNo[4] = ReadTexture("same/metalb");
-        ObjNo[5] = CopyTexture(ObjNo[4], 2, 0);
-        MetalSet(ObjNo[5], 0);
-        MetalSet(ObjNo[5] + 1, 2);
-        ObjNo[6] = TextureSetAll(&ObjData[RrR + 1], 1);
-        CopyTexture(ObjNo[6], 1, 0);
-        ObjNo[7] = TextureSetAll(&ObjData[4], 3);
-        ObjNo[8] = TextureSetAll(&ObjData[7], 3);
-        ObjNo[9] = TextureSetAll(&ObjData[10], 2);
-        ObjNo[11] = CharaReadNext(Nfile, 7);
-        ObjNo[10] = ReadTexture("reco/tx01_str");
+        ObjNo[SP_BACK] = TextureSetAll(ObjData, 1);
+        ObjNo[SP_LINE] = Line2Set();
+        ObjNo[SP_DSK0] = CharaReadDisk(&Dfile[RrR * 2], 2);
+        ObjNo[SP_DSK1] = CopyTexture(ObjNo[SP_DSK0], 2, 1);
+        ObjNo[SP_MTAL] = ReadTexture("same/metalb");
+        ObjNo[SP_MTA0] = CopyTexture(ObjNo[SP_MTAL], 2, 0);
+        MetalSet(ObjNo[SP_MTA0], 0);
+        MetalSet(ObjNo[SP_MTA0] + 1, 2);
+        ObjNo[SP_MOD1] = TextureSetAll(&ObjData[RrR + 1], 1);
+        CopyTexture(ObjNo[SP_MOD1], 1, 0);
+        ObjNo[SP_SETU] = TextureSetAll(&ObjData[4], 3);
+        ObjNo[SP_S123] = TextureSetAll(&ObjData[7], 3);
+        ObjNo[SP_LEAD] = TextureSetAll(&ObjData[10], 2);
+        ObjNo[SP_NAME] = CharaReadNext(Nfile, 7);
+        ObjNo[SP_SCOR] = ReadTexture("reco/tx01_str");
         ReadTexture("reco/tx02_dr");
         ReadTexture("reco/tx03_pat");
         ReadTexture("reco/tx04_ba");
         ReadTexture("reco/tx05_par");
-        ObjNo[12] = ReadTexture("reco/su40_01");
-        ObjNo[13] = ReadTexture("reco/su26_01");
-        ObjNo[14] = ReadTexture("reco/su26_02");
-        ObjNo[15] = ReadTexture("reco/kanma");
-        ObjNo[16] = ReadTexture("reco/g01_oku");
-        ObjNo[17] = ReadTexture("reco/g02_man");
+        ObjNo[SP_SUJ0] = ReadTexture("reco/su40_01");
+        ObjNo[SP_SUJ1] = ReadTexture("reco/su26_01");
+        ObjNo[SP_SUJ2] = ReadTexture("reco/su26_02");
+        ObjNo[SP_SUJ3] = ReadTexture("reco/kanma");
+        ObjNo[SP_OKU0] = ReadTexture("reco/g01_oku");
+        ObjNo[SP_MAN0] = ReadTexture("reco/g02_man");
 
-        ObjNo[18] = ReadTexture("reco/ct02_kai");
-        ObjNo[19] = ReadTexture("reco/ct01_yed");
-        ObjNo[20] = ReadTexture("reco/ct03_per");
-        ObjNo[21] = CharaReadNext(Rfile, 12);
-        ObjNo[23] = CopyTexture(ObjNo[11], 5, 0);
-        ObjNo[24] = CopyTexture(ObjNo[21], 5, 0);
+        ObjNo[SP_KAI0] = ReadTexture("reco/ct02_kai");
+        ObjNo[SP_YADO] = ReadTexture("reco/ct01_yed");
+        ObjNo[SP_PSEN] = ReadTexture("reco/ct03_per");
+        ObjNo[SP_RANK] = CharaReadNext(Rfile, 12);
+        ObjNo[SP_NBUF] = CopyTexture(ObjNo[SP_NAME], 5, 0);
+        ObjNo[SP_RBUF] = CopyTexture(ObjNo[SP_RANK], 5, 0);
 
-        obj[ObjNo[0]].sound = 3;
+        obj[ObjNo[SP_BACK]].sound = SHUHEN_MODSEL_IN;
         mvpat = 3;
         mflag = 1;
         Step1++;
         break;
     case 1:
-        Fade_Inn(ObjNo[0], 60, 30);
-        if (obj[ObjNo[0]].flags) {
+        Fade_Inn(ObjNo[SP_BACK], 60, 30);
+        if (obj[ObjNo[SP_BACK]].flags) {
             printf("\n");
             printf("----------------------------------------------------\n");
             printf("--- レコード画面                                 ---\n");
             printf("----------------------------------------------------\n");
-            obj[ObjNo[2]].sound = 4;
+            obj[ObjNo[SP_DSK0]].sound = SHUHEN_MODSEL_APEAR;
             Step1++;
         }
         break;
     case 2:    // title and discs come in
     skip2:
-        Line2Mov(ObjNo[1], 1, 30);
-        Fade_Inn(ObjNo[6], 30, 30);
-        MoveLinn(ObjNo[6], 30, 30);
-        Fade_Inn(ObjNo[6] + 1, 30, 30);
-        MoveRinn(ObjNo[6] + 1, 30, 30);
-        CharaDiskMov(ObjNo[2], 0, 0, 60, 1);
-        CharaDiskMov(ObjNo[3], 2, 0, 60, 1);
-        MetalMov(ObjNo[5], 0, 60, 1);
-        MetalMov(ObjNo[5] + 1, 2, 60, 1);
-        if (obj[ObjNo[3]].flags) {
-            obj[ObjNo[6] + 1].viewf = -1;
+        Line2Mov(ObjNo[SP_LINE], 1, 30);
+        Fade_Inn(ObjNo[SP_MOD1], 30, 30);
+        MoveLinn(ObjNo[SP_MOD1], 30, 30);
+        Fade_Inn(ObjNo[SP_MOD1] + 1, 30, 30);
+        MoveRinn(ObjNo[SP_MOD1] + 1, 30, 30);
+        CharaDiskMov(ObjNo[SP_DSK0], 0, 0, 60, 1);
+        CharaDiskMov(ObjNo[SP_DSK1], 2, 0, 60, 1);
+        MetalMov(ObjNo[SP_MTA0], 0, 60, 1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 60, 1);
+        if (obj[ObjNo[SP_DSK1]].flags) {
+            obj[ObjNo[SP_MOD1] + 1].viewf = -1;
             Step1++;
         } else if (ViewSkip) {
             goto skip2;
@@ -728,9 +734,9 @@ static RwInt32 DispMode(void)
     case 3:
     skip3:
         for (ii = 0; ii < 3; ii++) {
-            Fade_Inn(ObjNo[8] + ii, ii * 15, 30);
+            Fade_Inn(ObjNo[SP_S123] + ii, ii * 15, 30);
         }
-        if (obj[ObjNo[8] + 2].flags) {
+        if (obj[ObjNo[SP_S123] + 2].flags) {
             Step1++;
         } else if (ViewSkip) {
             goto skip3;
@@ -741,15 +747,15 @@ static RwInt32 DispMode(void)
             px = ii * 0.05f + 0.5f;
             py = 0.7f - ii * 0.18f;
 
-            SetPlate(ObjNo[11], ObjNo[23] + ii, winjyuni[ii].strName);
-            PsetTexture(ObjNo[23] + ii, px, py + 0.04f);
-            obj[ObjNo[23] + ii].sound = 8;
+            SetPlate(ObjNo[SP_NAME], ObjNo[SP_NBUF] + ii, winjyuni[ii].strName);
+            PsetTexture(ObjNo[SP_NBUF] + ii, px, py + 0.04f);
+            obj[ObjNo[SP_NBUF] + ii].sound = SHUHEN_RANK_PLAYER;
 
             Sp = &Suuji[ii];
             Sp->Suu = winjyuni[ii].WinNum;
-            Sp->Mas = ObjNo[12];
+            Sp->Mas = ObjNo[SP_SUJ0];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[18];
+            Sp->Tan = ObjNo[SP_KAI0];
             Sp->Ket = 2;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii], px, py);
@@ -758,14 +764,14 @@ static RwInt32 DispMode(void)
         break;
     case 5:
     skip5:
-        Fade_Inn(ObjNo[7], 30, 45);
+        Fade_Inn(ObjNo[SP_SETU], 30, 45);
         for (ii = 0; ii < 3; ii++) {
-            Zoom_Out(ObjNo[23] + ii, ii * 15 + 1, 30, 10.0f, 1.5f);
-            MoveVsub(ObjNo[23] + ii, ii * 15 + 30, 30, ii * 0.05f + 0.25f);
+            Zoom_Out(ObjNo[SP_NBUF] + ii, ii * 15 + 1, 30, 10.0f, 1.5f);
+            MoveVsub(ObjNo[SP_NBUF] + ii, ii * 15 + 30, 30, ii * 0.05f + 0.25f);
             Fade_Inn_Suji(&Suuji[ii], ii * 15 + 1, 30);
             MoveVsub_Suji(&Suuji[ii], ii * 15 + 30, 30, ii * 0.05f + 0.65f);
         }
-        if (obj[ObjNo[23] + 2].flags == 3) {
+        if (obj[ObjNo[SP_NBUF] + 2].flags == 3) {
             Step1 = 10;
         } else if (ViewSkip) {
             goto skip5;
@@ -773,12 +779,12 @@ static RwInt32 DispMode(void)
         break;
     case 10:    // wait for the circle button
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             for (ii = 0; ii < 3; ii++) {
-                TexCntReset(ObjNo[23] + ii);
+                TexCntReset(ObjNo[SP_NBUF] + ii);
                 SuujiStructCls(ii, 0);
             }
-            TexCntReset(ObjNo[7]);
+            TexCntReset(ObjNo[SP_SETU]);
             Step1++;
             break;
         }
@@ -786,12 +792,12 @@ static RwInt32 DispMode(void)
     case 11:
     skip11:
         for (ii = 0; ii < 3; ii++) {
-            Fade_Out(ObjNo[23] + ii, 1, 30);
+            Fade_Out(ObjNo[SP_NBUF] + ii, 1, 30);
             Fade_Out_Suji(&Suuji[ii], 1, 30);
         }
-        Fade_Out(ObjNo[7], 30, 45);
+        Fade_Out(ObjNo[SP_SETU], 30, 45);
 
-        if (obj[ObjNo[7]].flags) {
+        if (obj[ObjNo[SP_SETU]].flags) {
             for (ii = 0; ii < 3; ii++) {
                 SuujiStructCls(ii, 1);
             }
@@ -808,24 +814,24 @@ static RwInt32 DispMode(void)
             if (kin > 99999999) {    // eight digits are shown
                 kin = 99999999;
             }
-            SetPlate(ObjNo[11], ObjNo[23] + ii, moneyjyuni[ii].strName);
-            PsetTexture(ObjNo[23] + ii, px, py + 0.04f);
-            obj[ObjNo[23] + ii].sound = 8;
+            SetPlate(ObjNo[SP_NAME], ObjNo[SP_NBUF] + ii, moneyjyuni[ii].strName);
+            PsetTexture(ObjNo[SP_NBUF] + ii, px, py + 0.04f);
+            obj[ObjNo[SP_NBUF] + ii].sound = SHUHEN_RANK_PLAYER;
 
             Sp = &Suuji[ii];
             Sp->Suu = kin / 10000;
-            Sp->Mas = ObjNo[12];
+            Sp->Mas = ObjNo[SP_SUJ0];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[16];
+            Sp->Tan = ObjNo[SP_OKU0];
             Sp->Ket = 4;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii], px, py);
 
             Sp = &Suuji[ii + 3];
             Sp->Suu = kin % 10000;
-            Sp->Mas = ObjNo[12];
+            Sp->Mas = ObjNo[SP_SUJ0];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[17];
+            Sp->Tan = ObjNo[SP_MAN0];
             Sp->Ket = 4;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii + 3], px + 0.2f, py);
@@ -834,10 +840,10 @@ static RwInt32 DispMode(void)
         break;
     case 13:
     skip13:
-        Fade_Inn(ObjNo[7] + 1, 30, 45);
+        Fade_Inn(ObjNo[SP_SETU] + 1, 30, 45);
         for (ii = 0; ii < 3; ii++) {
-            Zoom_Out(ObjNo[23] + ii, ii * 15 + 1, 30, 10.0f, 1.5f);
-            MoveVsub(ObjNo[23] + ii, ii * 15 + 30, 30, ii * 0.05f + 0.25f);
+            Zoom_Out(ObjNo[SP_NBUF] + ii, ii * 15 + 1, 30, 10.0f, 1.5f);
+            MoveVsub(ObjNo[SP_NBUF] + ii, ii * 15 + 30, 30, ii * 0.05f + 0.25f);
 
             if (moneyjyuni[ii].money / 10000 != 0) {
                 Fade_Inn_Suji(&Suuji[ii], ii * 15 + 1, 30);
@@ -847,7 +853,7 @@ static RwInt32 DispMode(void)
             Fade_Inn_Suji(&Suuji[ii + 3], ii * 15 + 1, 30);
             MoveVsub_Suji(&Suuji[ii + 3], ii * 15 + 30, 30, ii * 0.05f + 0.75f);
         }
-        if (obj[ObjNo[23] + 2].flags == 3) {
+        if (obj[ObjNo[SP_NBUF] + 2].flags == 3) {
             Step1 = 15;
         } else if (ViewSkip) {
             goto skip13;
@@ -855,43 +861,43 @@ static RwInt32 DispMode(void)
         break;
     case 15:    // wait for the circle button
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             for (ii = 0; ii < 3; ii++) {
-                TexCntReset(ObjNo[8] + ii);
-                TexCntReset(ObjNo[23] + ii);
+                TexCntReset(ObjNo[SP_S123] + ii);
+                TexCntReset(ObjNo[SP_NBUF] + ii);
                 SuujiStructCls(ii, 0);
                 SuujiStructCls(ii + 3, 0);
             }
-            TexCntReset(ObjNo[7] + 1);
+            TexCntReset(ObjNo[SP_SETU] + 1);
             Step1++;
             break;
         }
         break;
     case 16:    // everything leaves when the discs have come round
         if (rr) {
-            TexCntReset(ObjNo[2]);
-            TexCntReset(ObjNo[3]);
-            TexCntReset(ObjNo[5]);
-            TexCntReset(ObjNo[5] + 1);
+            TexCntReset(ObjNo[SP_DSK0]);
+            TexCntReset(ObjNo[SP_DSK1]);
+            TexCntReset(ObjNo[SP_MTA0]);
+            TexCntReset(ObjNo[SP_MTA0] + 1);
             Step1++;
         }
         break;
     case 17:
     skip17:
         for (ii = 0; ii < 3; ii++) {
-            Fade_Out(ObjNo[8] + ii, 1, 30);
-            Fade_Out(ObjNo[23] + ii, 1, 30);
+            Fade_Out(ObjNo[SP_S123] + ii, 1, 30);
+            Fade_Out(ObjNo[SP_NBUF] + ii, 1, 30);
             if (moneyjyuni[ii].money / 10000 != 0) {
                 Fade_Out_Suji(&Suuji[ii], 1, 30);
             }
             Fade_Out_Suji(&Suuji[ii + 3], 1, 30);
         }
-        CharaDiskMov(ObjNo[2], 0, 0, 1, -1);
-        CharaDiskMov(ObjNo[3], 2, 0, 1, -1);
-        MetalMov(ObjNo[5], 0, 1, -1);
-        MetalMov(ObjNo[5] + 1, 2, 1, -1);
-        Fade_Out(ObjNo[7] + 1, 30, 45);
-        if (obj[ObjNo[7] + 1].flags) {
+        CharaDiskMov(ObjNo[SP_DSK0], 0, 0, 1, -1);
+        CharaDiskMov(ObjNo[SP_DSK1], 2, 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0], 0, 1, -1);
+        MetalMov(ObjNo[SP_MTA0] + 1, 2, 1, -1);
+        Fade_Out(ObjNo[SP_SETU] + 1, 30, 45);
+        if (obj[ObjNo[SP_SETU] + 1].flags) {
             for (ii = 0; ii < 3; ii++) {
                 SuujiStructCls(ii, 1);
                 SuujiStructCls(ii + 3, 1);
@@ -906,10 +912,10 @@ static RwInt32 DispMode(void)
             px = 0.6f;
             py = 0.675f - ii * 0.125f;
 
-            SetPlate(ObjNo[11], ObjNo[23] + ii, rankingsortbuf[RankingSortBufTopGet(useCode[ii], RrR)].strName);
-            PsetTexture(ObjNo[23] + ii, px, py + 0.05f);
+            SetPlate(ObjNo[SP_NAME], ObjNo[SP_NBUF] + ii, rankingsortbuf[RankingSortBufTopGet(useCode[ii], RrR)].strName);
+            PsetTexture(ObjNo[SP_NBUF] + ii, px, py + 0.05f);
 
-            PsetTexture(ObjNo[10] + ii, px, py + 0.02);
+            PsetTexture(ObjNo[SP_SCOR] + ii, px, py + 0.02);
         }
         Step1++;
         break;
@@ -921,7 +927,7 @@ static RwInt32 DispMode(void)
         Sp = &Suuji[ii * 3];
 
         Sp->Suu = rankingsortbuf[RankingSortBufTopGet(0, RrR)].sto;
-        Sp->Mas = ObjNo[13];
+        Sp->Mas = ObjNo[SP_SUJ1];
         Sp->Pir = 0;
         Sp->Tan = -1;
         Sp->Ket = 3;
@@ -930,14 +936,14 @@ static RwInt32 DispMode(void)
 
         attr[ii] = PlayerJyuniW;
         if (PlayerJyuniW < 11) {
-            MoveTexture(ObjNo[24] + ii, PlayerJyuniW + ObjNo[21]);
-            PsetTexture(ObjNo[24] + ii, px, py + 0.02f);
+            MoveTexture(ObjNo[SP_RBUF] + ii, PlayerJyuniW + ObjNo[SP_RANK]);
+            PsetTexture(ObjNo[SP_RBUF] + ii, px, py + 0.02f);
         } else {
             Sp = &Suuji[ii * 3 + 1];
             Sp->Suu = PlayerJyuniW;
-            Sp->Mas = ObjNo[14];
+            Sp->Mas = ObjNo[SP_SUJ2];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[21] + 11;
+            Sp->Tan = ObjNo[SP_RANK] + 11;
             Sp->Ket = 2;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii * 3 + 1], px, py + 0.02f);
@@ -945,7 +951,7 @@ static RwInt32 DispMode(void)
 
         Sp = &Suuji[ii * 3 + 2];
         Sp->Suu = rankingsortbuf[opPlayerNoGet()].sto;
-        Sp->Mas = ObjNo[13];
+        Sp->Mas = ObjNo[SP_SUJ1];
         Sp->Pir = 0;
         Sp->Tan = -1;
         Sp->Ket = 3;
@@ -961,23 +967,23 @@ static RwInt32 DispMode(void)
         Sp = &Suuji[ii * 3];
 
         Sp->Suu = rankingsortbuf[RankingSortBufTopGet(1, RrR)].dra;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[19];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_YADO];
         Sp->Ket = 3;
         Sp->Ika = 2;
         SuujiStructSet(&Suuji[ii * 3], px, py - 0.04f);
 
         attr[ii] = PlayerJyuniW;
         if (PlayerJyuniW < 11) {
-            MoveTexture(ObjNo[24] + ii, PlayerJyuniW + ObjNo[21]);
-            PsetTexture(ObjNo[24] + ii, px, py + 0.02f);
+            MoveTexture(ObjNo[SP_RBUF] + ii, PlayerJyuniW + ObjNo[SP_RANK]);
+            PsetTexture(ObjNo[SP_RBUF] + ii, px, py + 0.02f);
         } else {
             Sp = &Suuji[ii * 3 + 1];
             Sp->Suu = PlayerJyuniW;
-            Sp->Mas = ObjNo[14];
+            Sp->Mas = ObjNo[SP_SUJ2];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[21] + 11;
+            Sp->Tan = ObjNo[SP_RANK] + 11;
             Sp->Ket = 2;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii * 3 + 1], px, py + 0.02f);
@@ -985,9 +991,9 @@ static RwInt32 DispMode(void)
 
         Sp = &Suuji[ii * 3 + 2];
         Sp->Suu = rankingsortbuf[opPlayerNoGet()].dra;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[19];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_YADO];
         Sp->Ket = 3;
         Sp->Ika = 2;
         SuujiStructSet(&Suuji[ii * 3 + 2], px, py - 0.04f);
@@ -1001,23 +1007,23 @@ static RwInt32 DispMode(void)
         Sp = &Suuji[ii * 3];
 
         Sp->Suu = rankingsortbuf[RankingSortBufTopGet(3, RrR)].pat;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[18];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_KAI0];
         Sp->Ket = 2;
         Sp->Ika = 2;
         SuujiStructSet(&Suuji[ii * 3], px, py - 0.04f);
 
         attr[ii] = PlayerJyuniW;
         if (PlayerJyuniW < 11) {
-            MoveTexture(ObjNo[24] + ii, PlayerJyuniW + ObjNo[21]);
-            PsetTexture(ObjNo[24] + ii, px, py + 0.02f);
+            MoveTexture(ObjNo[SP_RBUF] + ii, PlayerJyuniW + ObjNo[SP_RANK]);
+            PsetTexture(ObjNo[SP_RBUF] + ii, px, py + 0.02f);
         } else {
             Sp = &Suuji[ii * 3 + 1];
             Sp->Suu = PlayerJyuniW;
-            Sp->Mas = ObjNo[14];
+            Sp->Mas = ObjNo[SP_SUJ2];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[21] + 11;
+            Sp->Tan = ObjNo[SP_RANK] + 11;
             Sp->Ket = 2;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii * 3 + 1], px, py + 0.02f);
@@ -1025,9 +1031,9 @@ static RwInt32 DispMode(void)
 
         Sp = &Suuji[ii * 3 + 2];
         Sp->Suu = rankingsortbuf[opPlayerNoGet()].pat;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[18];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_KAI0];
         Sp->Ket = 2;
         Sp->Ika = 2;
         SuujiStructSet(&Suuji[ii * 3 + 2], px, py - 0.04f);
@@ -1041,23 +1047,23 @@ static RwInt32 DispMode(void)
         Sp = &Suuji[ii * 3];
 
         Sp->Suu = rankingsortbuf[RankingSortBufTopGet(4, RrR)].bd;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[18];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_KAI0];
         Sp->Ket = 2;
         Sp->Ika = 2;
         SuujiStructSet(&Suuji[ii * 3], px, py - 0.04f);
 
         attr[ii] = PlayerJyuniW;
         if (PlayerJyuniW < 11) {
-            MoveTexture(ObjNo[24] + ii, PlayerJyuniW + ObjNo[21]);
-            PsetTexture(ObjNo[24] + ii, px, py + 0.02f);
+            MoveTexture(ObjNo[SP_RBUF] + ii, PlayerJyuniW + ObjNo[SP_RANK]);
+            PsetTexture(ObjNo[SP_RBUF] + ii, px, py + 0.02f);
         } else {
             Sp = &Suuji[ii * 3 + 1];
             Sp->Suu = PlayerJyuniW;
-            Sp->Mas = ObjNo[14];
+            Sp->Mas = ObjNo[SP_SUJ2];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[21] + 11;
+            Sp->Tan = ObjNo[SP_RANK] + 11;
             Sp->Ket = 2;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii * 3 + 1], px, py + 0.02f);
@@ -1065,9 +1071,9 @@ static RwInt32 DispMode(void)
 
         Sp = &Suuji[ii * 3 + 2];
         Sp->Suu = rankingsortbuf[opPlayerNoGet()].bd;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[18];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_KAI0];
         Sp->Ket = 2;
         Sp->Ika = 2;
         SuujiStructSet(&Suuji[ii * 3 + 2], px, py - 0.04f);
@@ -1081,23 +1087,23 @@ static RwInt32 DispMode(void)
         Sp = &Suuji[ii * 3];
 
         Sp->Suu = rankingsortbuf[RankingSortBufTopGet(2, RrR)].paron * 100.0f + 0.5f;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[20];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_PSEN];
         Sp->Ket = 3;
         Sp->Ika = 0;
         SuujiStructSet(&Suuji[ii * 3], px, py - 0.04f);
 
         attr[ii] = PlayerJyuniW;
         if (PlayerJyuniW < 11) {
-            MoveTexture(ObjNo[24] + ii, PlayerJyuniW + ObjNo[21]);
-            PsetTexture(ObjNo[24] + ii, px, py + 0.02f);
+            MoveTexture(ObjNo[SP_RBUF] + ii, PlayerJyuniW + ObjNo[SP_RANK]);
+            PsetTexture(ObjNo[SP_RBUF] + ii, px, py + 0.02f);
         } else {
             Sp = &Suuji[ii * 3 + 1];
             Sp->Suu = PlayerJyuniW;
-            Sp->Mas = ObjNo[14];
+            Sp->Mas = ObjNo[SP_SUJ2];
             Sp->Pir = 0;
-            Sp->Tan = ObjNo[21] + 11;
+            Sp->Tan = ObjNo[SP_RANK] + 11;
             Sp->Ket = 2;
             Sp->Ika = 0;
             SuujiStructSet(&Suuji[ii * 3 + 1], px, py + 0.02f);
@@ -1105,9 +1111,9 @@ static RwInt32 DispMode(void)
 
         Sp = &Suuji[ii * 3 + 2];
         Sp->Suu = rankingsortbuf[opPlayerNoGet()].paron * 100.0f + 0.5f;
-        Sp->Mas = ObjNo[13];
-        Sp->Pir = ObjNo[15];
-        Sp->Tan = ObjNo[20];
+        Sp->Mas = ObjNo[SP_SUJ1];
+        Sp->Pir = ObjNo[SP_SUJ3];
+        Sp->Tan = ObjNo[SP_PSEN];
         Sp->Ket = 3;
         Sp->Ika = 0;
         SuujiStructSet(&Suuji[ii * 3 + 2], px, py - 0.04f);
@@ -1115,11 +1121,11 @@ static RwInt32 DispMode(void)
         break;
     case 26:
     skip26:
-        MoveLinn(ObjNo[9], 1, 30);
-        MoveRinn(ObjNo[9] + 1, 1, 30);
-        if (obj[ObjNo[9] + 1].flags) {
+        MoveLinn(ObjNo[SP_LEAD], 1, 30);
+        MoveRinn(ObjNo[SP_LEAD] + 1, 1, 30);
+        if (obj[ObjNo[SP_LEAD] + 1].flags) {
             for (ii = 0; ii < 5; ii++) {
-                obj[ObjNo[23] + ii].sound = 9;
+                obj[ObjNo[SP_NBUF] + ii].sound = SHUHEN_RANK_RANK;
             }
             Step1 = 30;
         } else if (ViewSkip) {
@@ -1134,22 +1140,22 @@ static RwInt32 DispMode(void)
         ii = Step1 - 30;
 
     skip30:
-        Fade_Inn(ObjNo[23] + ii, 1, 10);
-        MoveVsub(ObjNo[23] + ii, 10, 10, 0.2f);
-        Fade_Inn(ObjNo[10] + ii, 1, 10);
-        MoveVsub(ObjNo[10] + ii, 10, 10, 0.5f);
+        Fade_Inn(ObjNo[SP_NBUF] + ii, 1, 10);
+        MoveVsub(ObjNo[SP_NBUF] + ii, 10, 10, 0.2f);
+        Fade_Inn(ObjNo[SP_SCOR] + ii, 1, 10);
+        MoveVsub(ObjNo[SP_SCOR] + ii, 10, 10, 0.5f);
         Fade_Inn_Suji(&Suuji[ii * 3], 1, 10);
         MoveVsub_Suji(&Suuji[ii * 3], 10, 10, 0.25f);
         if (attr[ii] < 11) {
-            Fade_Inn(ObjNo[24] + ii, 1, 10);
-            MoveVsub(ObjNo[24] + ii, 10, 10, 0.75f);
+            Fade_Inn(ObjNo[SP_RBUF] + ii, 1, 10);
+            MoveVsub(ObjNo[SP_RBUF] + ii, 10, 10, 0.75f);
         } else {
             Fade_Inn_Suji(&Suuji[ii * 3 + 1], 1, 10);
             MoveVsub_Suji(&Suuji[ii * 3 + 1], 10, 10, 0.75f);
         }
         Fade_Inn_Suji(&Suuji[ii * 3 + 2], 1, 10);
         MoveVsub_Suji(&Suuji[ii * 3 + 2], 10, 10, 0.75f);
-        if (obj[ObjNo[10] + ii].flags == 3) {
+        if (obj[ObjNo[SP_SCOR] + ii].flags == 3) {
             Step1++;
         } else if (ViewSkip) {
             goto skip30;
@@ -1157,14 +1163,14 @@ static RwInt32 DispMode(void)
         break;
     case 35:    // wait for the circle button
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             Step1 = 50;
             break;
         }
         break;
     case 50:    // everything fades out
-        if (obj[ObjNo[3]].flags) {
-            obj[ObjNo[1]].viewf = -1;
+        if (obj[ObjNo[SP_DSK1]].flags) {
+            obj[ObjNo[SP_LINE]].viewf = -1;
             for (ii = 0; ii < 128; ii++) {
                 if (obj[ii].viewf > 0) {
                     TexCntReset(ii);
@@ -1181,7 +1187,7 @@ static RwInt32 DispMode(void)
             if (obj[ii].viewf > 0) {
                 Fade_Out(ii, 1, 60);
             }
-            if (obj[ObjNo[0]].flags) {
+            if (obj[ObjNo[SP_BACK]].flags) {
                 FinishTexture();
                 mflag = 4;
 

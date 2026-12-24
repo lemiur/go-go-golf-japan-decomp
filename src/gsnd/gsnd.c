@@ -215,7 +215,7 @@ int previndex = 0;    // nothing uses it
 ================
 GSND_StopBgm
 
-Each of the three courses has its own stream. There is no file for a course 3
+Each of the three courses has its own stream. There is no file for course 3 (PCM_SHUHEN_TITTLE)
 ================
 */
 void GSND_StopBgm(int coursenum)
@@ -224,19 +224,19 @@ void GSND_StopBgm(int coursenum)
 
     switch (coursenum) {
     case 0:
-        index = 0;
+        index = PCM_HOLE1;
         break;
     case 1:
-        index = 1;
+        index = PCM_HOLE2;
         break;
     case 2:
-        index = 2;
+        index = PCM_HOLE3;
         break;
     case 3:
-        index = 3;
+        index = PCM_SHUHEN_TITTLE;
         break;
     default:
-        index = 0;
+        index = PCM_HOLE1;
         break;
     }
 
@@ -254,19 +254,19 @@ void GSND_PlayBgm(int coursenum)
 
     switch (coursenum) {
     case 0:
-        index = 0;
+        index = PCM_HOLE1;
         break;
     case 1:
-        index = 1;
+        index = PCM_HOLE2;
         break;
     case 2:
-        index = 2;
+        index = PCM_HOLE3;
         break;
     case 3:
-        index = 3;
+        index = PCM_SHUHEN_TITTLE;
         break;
     default:
-        index = 0;
+        index = PCM_HOLE1;
         break;
     }
 
@@ -413,8 +413,8 @@ void GSND_PlayShotAfter(Plyr *plyr)
         topposi = 2;
     }
 
-    if (plyr->ball.shot_attr == ATTR_BUNKER) {
-        GSND_PlaySeParam(38, 127, 60);
+    if (plyr->ball.shot_attr == L_BUNKER) {
+        GSND_PlaySeParam(SS_BUNKER_SHOT, 127, 60);
     }
 
     if (club != CLUB_PUTTER) {
@@ -455,8 +455,8 @@ void GSND_PlayPlyrVoice(Plyr *plyr, int timing)
 
     if (timing >= 0 && timing < 3) {
         index = PlyrVoice[plyr->pd->no][timing];
-        if (timing == 2) {
-            GSND_StopSe(PlyrVoice[plyr->pd->no][1]);
+        if (timing == GSND_VOICE_TIMING_IMPACT) {
+            GSND_StopSe(PlyrVoice[plyr->pd->no][GSND_VOICE_TIMING_SWING]);
         }
         GSND_PlaySe(index);
     }
@@ -488,7 +488,7 @@ void GSND_Manage(void)
     SND_Manage();
 }
 
-static int ctgnum[] = { 39, 1000, 2032, 3008 };
+static int ctgnum[] = { VABFILE1_NUM, 1000, 2032, 3008 };
 
 char *sename[4][39] = {
     {

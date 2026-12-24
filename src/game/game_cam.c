@@ -17,6 +17,11 @@
 #include "common.h"
 #undef timeScaleSet
 
+enum {
+    GAME_CAM_PHASE_INIT, GAME_CAM_PHASE_ADDRESS, GAME_CAM_PHASE_IMPACT, GAME_CAM_PHASE_FLY,
+    GAME_CAM_PHASE_LAND, GAME_CAM_PHASE_BALLSTOP, GAME_CAM_PHASE_END
+};
+
 MagVec dv = { 0.8f, 0.7f, 1.8f };
 static MagVec first_pos;
 static MagVec last_pos;
@@ -348,7 +353,7 @@ void game_CamAdr(Calg *calg)
 
     switch (calg->mode) {
     case 0:
-        if (game->phase < 7) {
+        if (game->phase < GAME_PHASE_PL_INIT) {
             return;
         }
 
@@ -387,10 +392,10 @@ void game_CamAdr(Calg *calg)
             adrsViewWatch[loop][0].t = ballStopPos;
             adrsViewWatch[loop][0].t.y = plyr->ball.p.y + camAD0ff;
 
-            if (plyr->ball.shot_attr == ATTR_GREEN || plyr->ball.shot_attr == ATTR_GREENEDGE
+            if (plyr->ball.shot_attr == L_GREEN || plyr->ball.shot_attr == L_GREENEDGE
                     || UTL_GetSizeVectorXZ(&vecBallToSpnt) < 30.0f) {
                 if (UTL_GetDistance(&plyr->ball.p, &ballStopPos) > UTL_GetDistance(&plyr->ball.p, &ballDropPos)
-                        || plyr->ball.shot_attr == ATTR_GREEN || plyr->ball.shot_attr == ATTR_GREENEDGE) {
+                        || plyr->ball.shot_attr == L_GREEN || plyr->ball.shot_attr == L_GREENEDGE) {
                     UTL_MoveVectorSclXZ(&adrsViewWatch[loop][2].p, &vecBallToSpnt, &ballStopPos, 2.0f);
                 } else {
                     UTL_MoveVectorSclXZ(&adrsViewWatch[loop][2].p, &vecBallToSpnt, &ballDropPos, 3.0f);
@@ -428,7 +433,7 @@ void game_CamAdr(Calg *calg)
             calg->wk[2] = 1.0f;
 
             calg->timer = 0;
-            if (plyr->ball.shot_attr == ATTR_GREEN) {
+            if (plyr->ball.shot_attr == L_GREEN) {
                 calg->wk[3] = 0.4f;
             } else {
                 calg->wk[3] = 0.6f;
@@ -437,7 +442,7 @@ void game_CamAdr(Calg *calg)
         prevSpntSlct = plyr->spnt_slct;
         prevAdrsViewSlct = game->adrsViewSlct;
         if (calg->wk[3] > 0.0f && calg->timer < calg->wk[3] * 30.0f) {
-            if (plyr->ball.shot_attr == ATTR_GREEN && game->adrsViewSlct == 2) {
+            if (plyr->ball.shot_attr == L_GREEN && game->adrsViewSlct == GAME_ADRSVIEW_SHTPOINT) {
                 CALG_MoveLinearFromNowWatch(calg);    // the same in both cases
             } else {
                 CALG_MoveLinearFromNowWatch(calg);
@@ -742,7 +747,7 @@ void game_CamIBestshot2(Calg *calg)
         swingVec.x = -sinf(DEG2RAD(plyr->swing.theta));
         swingVec.z = -cosf(DEG2RAD(plyr->swing.theta));
         UTL_MoveVectorSclXZ(&calg->watch.p, &swingVec, &calg->watch.p, camIBS2ee);
-        if (plyr->pd->no == 2 || plyr->pd->no == 5) {
+        if (plyr->pd->no == GOLF_PLAYER_REIKO || plyr->pd->no == GOLF_PLAYER_LILY) {
             calg->watch.p.y = plyr->p.y + camIBS2ss;
         } else {
             calg->watch.p.y = plyr->p.y + camIBS2cc;
@@ -2215,8 +2220,8 @@ void game_CamLandNormal(Calg *calg)
             TRC_PlayBall(0, time, &tmpBall, ball);
             prevBoundTime++;
 
-            if (tmpBall.attr == ATTR_WOOD3D || tmpBall.attr == ATTR_BRIDGE || tmpBall.attr == ATTR_ROCK
-                    || tmpBall.attr == ATTR_ETCHARD) {
+            if (tmpBall.attr == L_WOOD3D || tmpBall.attr == L_BRIDGE || tmpBall.attr == L_ROCK
+                    || tmpBall.attr == L_ETCHARD) {
                 if (prevBoundTime > 30.0f / 2.0f) {
                     changeCamTimeArray[changeCamNum] = tmpBall.time - ball->time;
                     changeCamTimeArray[changeCamNum + 1] = traceBall->stop_time - tmpBall.time;
@@ -2741,7 +2746,7 @@ void game_CamBallStop(Calg *calg)
         calg->wk[2] = camBSTdd;
         calg->wk[3] = 1.0f;
 
-        if (game_IsSeriousHazzard(ball->stop_attr) || ball->stop_attr == ATTR_CUP
+        if (game_IsSeriousHazzard(ball->stop_attr) || ball->stop_attr == L_CUP
                 || UTL_GetDistanceXZ(&ball->p, &game->cup_p) <= 2.0) {
             cameraMoveFlg = 0;
         } else {
@@ -2799,28 +2804,28 @@ void game_CamAddressSwitch(GameInfo *game)
     tgt_v = &game->cur_plyr->spnt[game->cur_plyr->spnt_slct].pos;
     distTheta = UTL_GetRotY(tgt_v->x, tgt_v->z);
 
-    if (game->phase < 7) {
+    if (game->phase < GAME_PHASE_PL_INIT) {
         return;
     }
     swing = &game->cur_plyr->swing;
     switch (game->cam_phase_stat) {
     case 0:
-        if (game->phase < 9) {
-            game_SetCalgNo(game, CALG_NO_ADR);
+        if (game->phase < GAME_PHASE_BACK_SWING_START) {
+            game_SetCalgNo(game, GAME_CAM_ADR);
             break;
         }
 
-        if (game->phase == 9) {
-            game_SetCalgNo(game, CALG_NO_BACK_SWING_START);
+        if (game->phase == GAME_PHASE_BACK_SWING_START) {
+            game_SetCalgNo(game, GAME_CAM_BACK_SWING_START);
             break;
         }
 
-        if (game->phase == 10) {
-            game_SetCalgNo(game, CALG_NO_BACK_SWING);
+        if (game->phase == GAME_PHASE_BACK_SWING) {
+            game_SetCalgNo(game, GAME_CAM_BACK_SWING);
         }
 
-        if (game->phase == 11) {
-            game_SetCalgNo(game, CALG_NO_DOWN_SWING);
+        if (game->phase == GAME_PHASE_DOWN_SWING) {
+            game_SetCalgNo(game, GAME_CAM_DOWN_SWING);
         }
 
         if (swing->frame > swing->frame_impact + 12.0f) {    // 0.4 seconds
@@ -2851,16 +2856,16 @@ void game_CamImpactSwitch(GameInfo *game)
     plyr = game->cur_plyr;
 
     if (swing->club == CLUB_PUTTER) {
-        game_SetCalgNo(game, CALG_NO_L_PAT_0);
+        game_SetCalgNo(game, GAME_CAM_L_PAT_0);
         return;
     }
 
     if (swing->best_shot == 2 && plyr->pl_count == 0 && plyr->par_count == 5) {
-        game_SetCalgNo(game, CALG_NO_I_BEST_2);
+        game_SetCalgNo(game, GAME_CAM_I_BESTSHOT_2);
     } else if (swing->best_shot == 2 && swing->ball.dist >= 100.0f && !(plyr->rand1shot[1] & 1) && !plyr->is_cpu) {
-        game_SetCalgNo(game, CALG_NO_I_BEST_1);
+        game_SetCalgNo(game, GAME_CAM_I_BESTSHOT_1);
     } else {
-        game_SetCalgNo(game, CALG_NO_I_FAWAY_1);
+        game_SetCalgNo(game, GAME_CAM_I_FAWAY_1);
     }
 }
 
@@ -2882,11 +2887,11 @@ void game_CamFlingSwitch(GameInfo *game)
     swing = &game->cur_plyr->swing;
 
     if (swing->best_shot == 2 && swing->ball.dist >= 200.0f) {
-        game_SetCalgNo(game, CALG_NO_F_BALL_SIGHT);
+        game_SetCalgNo(game, GAME_CAM_F_BALL_SIGHT);
     } else if (swing->best_shot == 2) {
-        game_SetCalgNo(game, CALG_NO_F_SMPLE_0);
+        game_SetCalgNo(game, GAME_CAM_F_SMPLE_0);
     } else {
-        game_SetCalgNo(game, CALG_NO_FLY_NORMAL);
+        game_SetCalgNo(game, GAME_CAM_FLY_NORMAL);
     }
 }
 
@@ -2951,28 +2956,28 @@ void game_CamLandingSwitch(GameInfo *game)
     distY = fabs(ball->p.y - game->cup_p.y);
 
     if ((dist < 0.5 && distY < 1.5f) || game->calg.wk[7] == 1.0f) {
-        game_SetCalgNo(game, CALG_NO_L_PAT_1);
+        game_SetCalgNo(game, GAME_CAM_L_PAT_1);
         return;
     }
 
     if (swing->club == CLUB_PUTTER) {
-        game_SetCalgNo(game, CALG_NO_L_PAT_0);
+        game_SetCalgNo(game, GAME_CAM_L_PAT_0);
         return;
     }
 
     flgLFaway0 = game_CheckLFaway0(game);
 
     if (flgLFaway0 && game->cam_phase_stat == 0) {
-        game_SetCalgNo(game, CALG_NO_L_FAWAY_0);
+        game_SetCalgNo(game, GAME_CAM_L_FAWAY_0);
         if (ball->time > ball->drop_time - 1) {
             game->cam_phase_stat++;
         }
     } else {
         if (flgLFaway0 && fabs(swing->ball.stop_p.y - swing->ball.drop_p.y) < 2.0
-                && swing->ball.drop_attr != ATTR_BRIDGE && game->cam_phase_stat == 1) {
-            game_SetCalgNo(game, CALG_NO_LAND0);
+                && swing->ball.drop_attr != L_BRIDGE && game->cam_phase_stat == 1) {
+            game_SetCalgNo(game, GAME_CAM_LAND_0);
         } else {
-            game_SetCalgNo(game, CALG_NO_LAND_NORMAL);
+            game_SetCalgNo(game, GAME_CAM_LAND_NORMAL);
         }
     }
 }
@@ -2986,7 +2991,7 @@ Picks the camera for the ball that has stopped
 */
 void game_CamBallstopSwitch(GameInfo *game)
 {
-    game_SetCalgNo(game, CALG_NO_BALL_STOP);
+    game_SetCalgNo(game, GAME_CAM_BALL_STOP);
 }
 
 /*
@@ -2998,18 +3003,17 @@ Starts with the address
 */
 void game_CamInit(GameInfo *game)
 {
-    game->cam_phase = 0;
+    game->cam_phase = GAME_CAM_PHASE_INIT;
     game->calg.ptr[0] = game;
 
-    game_SetCalgNo(game, CALG_NO_ADR);
+    game_SetCalgNo(game, GAME_CAM_ADR);
 }
 
 /*
 ================
 game_CamSwitch
 
-Picks the camera. game->cam_phase is the part of the shot: 0 before it, 1 address, 2 impact, 3 flight, 4 landing, 5
-stopped
+Picks the camera. game->cam_phase is the part of the shot, GAME_CAM_PHASE_...
 ================
 */
 void game_CamSwitch(GameInfo *game)
@@ -3029,27 +3033,27 @@ void game_CamSwitch(GameInfo *game)
     swing = &game->cur_plyr->swing;
 
     switch (game->cam_phase) {
-    case 0:
-        if (game->phase == 8) {
-            game->cam_phase = 1;
+    case GAME_CAM_PHASE_INIT:
+        if (game->phase == GAME_PHASE_BALL_IMAGE) {
+            game->cam_phase = GAME_CAM_PHASE_ADDRESS;
             game->cam_phase_stat = 0;
         }
         break;
-    case 1:
+    case GAME_CAM_PHASE_ADDRESS:
         game_CamAddressSwitch(game);
-        if (game->phase == 8) {
+        if (game->phase == GAME_PHASE_BALL_IMAGE) {
             break;
         }
 
         if (game->cam_phase_stat == 2) {
-            game->cam_phase = 2;
+            game->cam_phase = GAME_CAM_PHASE_IMPACT;
             game->cam_phase_stat = 0;
         }
         break;
-    case 2:
+    case GAME_CAM_PHASE_IMPACT:
         game_CamImpactSwitch(game);
         if (swing->frame >= swing->frame_finish) {
-            game->cam_phase = 3;
+            game->cam_phase = GAME_CAM_PHASE_FLY;
             game->cam_phase_stat = 0;
 
             game->camFlyCamStartTime = ball->time;
@@ -3057,14 +3061,14 @@ void game_CamSwitch(GameInfo *game)
             h2d = ball->drop_time - ball->top_time;
             game->camLandCamStartTime = ball->drop_time - h2d / 5;
         } else if (swing->frame > swing->frame_impact + 3.0f && swing->club == CLUB_PUTTER) {
-            game->cam_phase = 4;
+            game->cam_phase = GAME_CAM_PHASE_LAND;
             game->cam_phase_stat = 0;
         }
         break;
-    case 3:
+    case GAME_CAM_PHASE_FLY:
         game_CamFlingSwitch(game);
         if (ball->time > game->camLandCamStartTime && game->calg.alg_no > 0) {
-            game->cam_phase = 4;
+            game->cam_phase = GAME_CAM_PHASE_LAND;
             game->cam_phase_stat = 0;
             game->calg.wk_watch = game->calg.watch;
             game->calg.wk[7] = 0.0f;
@@ -3077,20 +3081,20 @@ void game_CamSwitch(GameInfo *game)
                 tmpCls.layer = NULL;
                 tmpCls.tri = NULL;
                 CLS_GetPlayerHeight(&tmpCls, &kusaPos, 0.0f);
-                if (tmpCls.attr == ATTR_ROUGH) {
+                if (tmpCls.attr == L_ROUGH) {
                     game->kusa_drw = 1;
                     CORS_SetKusa(&kusaPos);
                 }
             }
         }
         break;
-    case 4:
+    case GAME_CAM_PHASE_LAND:
         game_CamLandingSwitch(game);
-        if (ball->stat == 3 || ball->stat == 4) {
-            game->cam_phase = 5;
+        if (ball->stat == BALL_STAT_STOP || ball->stat == BALL_STAT_CUPIN) {
+            game->cam_phase = GAME_CAM_PHASE_BALLSTOP;
         }
         break;
-    case 5:
+    case GAME_CAM_PHASE_BALLSTOP:
         game_CamBallstopSwitch(game);
         break;
     default:

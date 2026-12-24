@@ -1,7 +1,7 @@
 // tsk.c -- tasks: a table of functions that TSK_Exec calls, one type at a time
 //
-// stat starts at 0 and is the function's own, except for two values: -1 is the last call, in which the function cleans up,
-// and -2 means that it has been asked to end by itself.
+// stat starts at TSK_STAT_INIT and is the function's own, except for two values: TSK_STAT_TERM is the last call, in which the
+// function cleans up, and TSK_STAT_EXIT means that it has been asked to end by itself.
 
 #include "common.h"
 
@@ -54,7 +54,7 @@ Tsk *TSK_Set(int type, TskFunc *func)
     }
     tsk->type = type;
     tsk->func = func;
-    tsk->stat = 0;
+    tsk->stat = TSK_STAT_INIT;
     tsk->timer = 0;
     tsk->ptr = NULL;
     for (i = 0; i < 8; i++) {
@@ -93,15 +93,15 @@ void TSK_DelAll(void)
 ================
 TSK_Del
 
-Calls the function a last time with stat -1 and frees the slot
+Calls the function a last time with stat TSK_STAT_TERM and frees the slot
 ================
 */
 void TSK_Del(Tsk *tsk)
 {
     if (tsk) {
         if (tsk->func) {
-            if (tsk->stat != -1) {
-                tsk->stat = -1;
+            if (tsk->stat != TSK_STAT_TERM) {
+                tsk->stat = TSK_STAT_TERM;
                 tsk->func(tsk);
             }
             tsk->func = NULL;
@@ -216,7 +216,7 @@ int TSK_TypeExit(int type)
     exitnum = 0;
     for (i = 0; i < 64; i++) {
         if (tsk_buf[i].type == type) {
-            tsk_buf[i].stat = -2;
+            tsk_buf[i].stat = TSK_STAT_EXIT;
             exitnum++;
         }
     }
@@ -238,7 +238,7 @@ int TSK_FuncExit(TskFunc *func)
     exitnum = 0;
     for (i = 0; i < 64; i++) {
         if (tsk_buf[i].func == func) {
-            tsk_buf[i].stat = -2;
+            tsk_buf[i].stat = TSK_STAT_EXIT;
             exitnum++;
         }
     }

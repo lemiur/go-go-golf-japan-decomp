@@ -1,9 +1,9 @@
 // game_tsk.c -- the tasks that draw a hole's pictures: one function for each thing on the screen, and the tasks that run the
 // tour's announcement, the score board, the leader board and the ranking
 //
-// game_TskSetSpr starts a task and puts the GameInfo in its ptr. stat 0 is the first call, -1 and -2 are the last one, see
-// tsk.c. work[] holds what moves; the banners say what each number is. No task has a case for a stat of 0xFFFF: it draws a still
-// picture or nothing until it is deleted.
+// game_TskSetSpr starts a task and puts the GameInfo in its ptr. stat TSK_STAT_INIT is the first call, _TERM and _EXIT are
+// the last one, see tsk.c. work[] holds what moves; the banners say what each number is. No task has a case for a stat of 0xFFFF:
+// it draws a still picture or nothing until it is deleted.
 //
 // There are 30 frames a second. The first two numbers of SPR_SetSprInfo are a .stx file and a picture in it.
 
@@ -28,14 +28,14 @@ float game_chr_intvl[] = { 0.0f, 287.0f, 144.0f, 137.0f };
 ================
 game_TskSetSpr
 
-Starts a task of type 1. TSK_Set returns NULL when all 64 are in use, which isn't tested here
+Starts a task of type GAME_TSK_SPR. TSK_Set returns NULL when all 64 are in use, which isn't tested here
 ================
 */
 Tsk *game_TskSetSpr(GameInfo *game, TskFunc *func)
 {
     Tsk *tsk;
 
-    tsk = TSK_Set(1, func);
+    tsk = TSK_Set(GAME_TSK_SPR, func);
     tsk->ptr = game;
     return tsk;
 }
@@ -55,12 +55,12 @@ void game_TskSprTest(Tsk *tsk)
     int t;    // unused in the original as well: the debug info lists it and the stack frame has room for it
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         SPR_ClrRasterData();
-        game_ReadTexture(game, 11, -1);
+        game_ReadTexture(game, GAME_STX_TEST, -1);
         tsk->stat = 1;
     } else if (tsk->stat == 1) {
         SPR_SetSprInfo(0, 0, &sp);
@@ -92,10 +92,10 @@ void game_TskSprTourInfo(Tsk *tsk)
 
     game = tsk->ptr;
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         game_TourInfoInit(game, tsk);
         tsk->stat = 1;
     }
@@ -136,6 +136,8 @@ void game_TskSprTourInfo(Tsk *tsk)
     }
 }
 
+enum { HOLE_NO_TIME = 60, VIEW_TIME = 120 };
+
 /*
 ================
 game_TskSprPreShot
@@ -151,7 +153,7 @@ void game_TskSprPreShot(Tsk *tsk)
     int t;    // unused in the original as well: the debug info lists it and the stack frame has room for it
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_FuncExit(game_TskSprHoleNo);
         TSK_FuncExit(game_TskSprFace);
 
@@ -160,13 +162,13 @@ void game_TskSprPreShot(Tsk *tsk)
 
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         game_TskSetSpr(game, game_TskSprHoleNo);
         game_TskSetSpr(game, game_TskSprFace);
 
         tsk->stat = 1;
     } else if (tsk->stat == 1) {
-        if (tsk->timer == 60) {
+        if (tsk->timer == HOLE_NO_TIME) {
             game_TskSetSpr(game, game_TskSprClubSlct);
             game_TskSetSpr(game, game_TskSprClubName);
             game_TskSetSpr(game, game_TskSprBall);
@@ -190,10 +192,10 @@ void game_TskSprScoreBoard(Tsk *tsk)
 
     TSK_FuncExit(game_TskSprBall);
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         if (VAG_CheckPlaying()) {
             tsk->timer = 0;
         }
@@ -225,10 +227,10 @@ void game_TskSprLeaderBoard(Tsk *tsk)
     GameInfo *game;
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         if (VAG_CheckPlaying()) {
             tsk->timer = 0;
         }
@@ -266,10 +268,10 @@ void game_TskSprTopRanking(Tsk *tsk)
     GameInfo *game;
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         game_TopRankingInit(game, tsk);
         tsk->stat = 1;
         return;
@@ -282,6 +284,8 @@ void game_TskSprTopRanking(Tsk *tsk)
         break;
     }
 }
+
+enum { BS_XS = 452, BS_YS = 32 };
 
 /*
 ================
@@ -304,22 +308,22 @@ void game_TskSprHoleNo(Tsk *tsk)
     float k;
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
-        tsk->work[0] = 452.0f;
-        tsk->work[1] = 32.0f;
+    } else if (tsk->stat == TSK_STAT_INIT) {
+        tsk->work[0] = BS_XS;
+        tsk->work[1] = BS_YS;
         tsk->work[2] = 0.0f;
         tsk->work[6] = 1.0f;
         tsk->work[7] = 0.0f;
         tsk->stat = 1;
     }
 
-    SPR_SetSprInfo(1, 51, &hole);
-    SPR_SetSprInfo(1, game->hole + 21, &h_num);
-    SPR_SetSprInfo(2, 15, &par);
-    SPR_SetSprInfo(2, 11, &p_num);
+    SPR_SetSprInfo(1, HOLE, &hole);
+    SPR_SetSprInfo(1, game->hole + H_NUM01, &h_num);
+    SPR_SetSprInfo(2, H_DATA2, &par);
+    SPR_SetSprInfo(2, H_DAT1_B, &p_num);
 
     bs_x = tsk->work[0];
     bs_y = tsk->work[1];
@@ -374,10 +378,10 @@ void game_TskSprClubSlct(Tsk *tsk)
 
     game = tsk->ptr;
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         tsk->work[6] = tsk->work[2] = 0.0f;
         tsk->work[0] = tsk->work[4] = 70.0f;
         tsk->work[1] = 270.0f;
@@ -407,10 +411,10 @@ void game_TskSprClubSlct(Tsk *tsk)
         }
     }
 
-    if (game->adrsViewSlct == 2) {
+    if (game->adrsViewSlct == GAME_ADRSVIEW_SHTPOINT) {
         return;
     } else {
-        SPR_SetSprInfo(1, 50, &sp);
+        SPR_SetSprInfo(1, EN, &sp);
         SPR_ScaleSpr(&sp, 255, 21.0f, 284.0f, tsk->work[6], tsk->work[6]);
     }
 }
@@ -429,10 +433,10 @@ void game_TskSprPowerMeter(Tsk *tsk)
     LocalSpr sp;    // unused in the original as well: the debug info lists it and the stack frame has room for it
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         tsk->stat = 1;
     }
     swing_pow = game->cur_plyr->swing.power;
@@ -469,16 +473,16 @@ void game_TskSprClubName(Tsk *tsk)
 
     game = tsk->ptr;
 
-    if (game->adrsViewSlct == 2) {
+    if (game->adrsViewSlct == GAME_ADRSVIEW_SHTPOINT) {
         return;
     }
 
     plyr = game->cur_plyr;
     club = plyr->swing.club;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         for (j = 0; j < 3; j++) {
             param[j].x = 360.0f;
             param[j].y = 340.0f;
@@ -494,19 +498,19 @@ void game_TskSprClubName(Tsk *tsk)
         SPR_NormSpr(&sp, 96, 0, 40.0f, 320.0f);
     } else {
         if (club < CLUB_IRON_3) {
-            SPR_SetSprInfo(6, 7, &sp);
+            SPR_SetSprInfo(6, C08_WD, &sp);
             SPR_NormSpr(&sp, 96, 0, 40.0f, 320.0f);
         } else if (club < CLUB_PUTTER) {
-            SPR_SetSprInfo(6, 9, &sp);
+            SPR_SetSprInfo(6, C10_IN, &sp);
             SPR_NormSpr(&sp, 96, 0, 40.0f, 320.0f);
         } else {
-            SPR_SetSprInfo(6, 8, &sp);
+            SPR_SetSprInfo(6, C09_PT, &sp);
             SPR_NormSpr(&sp, 96, 0, 40.0f, 320.0f);
         }
     }
 
     if (CLUB_GetBonus(plyr->pd->no, club) != 0.0f) {
-        SPR_SetSprInfo(1, plyr->no + 14, &sp);
+        SPR_SetSprInfo(1, plyr->no + CN01_LAY, &sp);
         SPR_NormSpr(&sp, 255, 0, 30.0f, 350.0f);
     }
 
@@ -539,19 +543,19 @@ void game_TskSprBall(Tsk *tsk)
     pos_y = swing->hitpos.y + swing->impactPos.y;
     flag = 1;
 
-    if (game->adrsViewSlct == 2) {
+    if (game->adrsViewSlct == GAME_ADRSVIEW_SHTPOINT) {
         return;
     }
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         tsk->work[2] = 0.0f;
         tsk->stat = 1;
     }
 
-    SPR_SetSprInfo(1, 49, &ball);
+    SPR_SetSprInfo(1, BALL, &ball);
 
     SPR_ScaleSpr(&ball, 255, 515.0f, 330.0f, tsk->work[2], tsk->work[2]);
     if (tsk->work[2] < 1.0) {
@@ -592,10 +596,10 @@ void game_TskSprWind(Tsk *tsk)
     static LocalSpr wind;
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         wind_timer = 1;
         wind_bak = -1;
         tsk->stat = 1;
@@ -618,9 +622,9 @@ void game_TskSprWind(Tsk *tsk)
     }
     sw = 0;
     switch (dir) {
-    case 0:
-    case 1:
-    case 7:
+    case __WIND_NORTH:
+    case __WIND_NE:
+    case __WIND_NW:
         if (wind_timer == 1) {
             wind_y += wind_pos[2];
             wind.v += wind_pos[2];
@@ -644,7 +648,7 @@ void game_TskSprWind(Tsk *tsk)
             wind_y = 8.0f;
         }
         break;
-    case 2:
+    case __WIND_EAST:
         if (wind_timer == 1) {
             wind.w = 0.0f;
             wind.u = wind_pos[0];
@@ -667,9 +671,9 @@ void game_TskSprWind(Tsk *tsk)
             wind_x = 5.0f;
         }
         break;
-    case 3:
-    case 4:
-    case 5:
+    case __WIND_SE:
+    case __WIND_SOUTH:
+    case __WIND_SW:
         if (wind_timer == 1) {
             wind.h = 0.0f;
             wind.v = wind_pos[1];
@@ -692,7 +696,7 @@ void game_TskSprWind(Tsk *tsk)
             wind_y = 8.0f;
         }
         break;
-    case 6:
+    case __WIND_WEST:
         if (wind_timer == 1) {
             wind.w = 0.0f;
             wind.u += wind_pos[3];
@@ -720,7 +724,7 @@ void game_TskSprWind(Tsk *tsk)
     wind_timer++;
 
     if (sw) {
-        SPR_SetSprInfo(2, 8, &speed);
+        SPR_SetSprInfo(2, SU23_B, &speed);
         speed.w = 16.0f;
 
         y = 49.0f;
@@ -744,13 +748,13 @@ void game_TskSprShotButton(Tsk *tsk)
     int i = 0;
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
     }
 
     i = tsk->timer % 6 / 2;
-    SPR_SetSprInfo(6, i + 10, &sp);
+    SPR_SetSprInfo(6, i + PRESS1, &sp);
     SPR_NormSpr(&sp, 255, 0, 92.0f, 252.0f);
 }
 
@@ -776,13 +780,13 @@ void game_TskSprShotTiming(Tsk *tsk)
     i = 0;
     j = 0;
 
-    if (tsk->stat == 0) {
+    if (tsk->stat == TSK_STAT_INIT) {
         rnd = RND_Generate(0) % 9;
         tsk->stat = 1;
     }
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
     }
@@ -808,9 +812,9 @@ void game_TskSprShotTiming(Tsk *tsk)
         j = 0;
         break;
     }
-    SPR_SetSprInfo(5, j + 4, &sp);
-    SPR_SetSprInfo(5, j + 4, &sp2);
-    SPR_SetSprInfo(5, j + 4, &sp3);
+    SPR_SetSprInfo(5, j + FS_1_01, &sp);
+    SPR_SetSprInfo(5, j + FS_1_01, &sp2);
+    SPR_SetSprInfo(5, j + FS_1_01, &sp3);
     switch (i) {
     case 0:
         SPR_NormSpr(&sp, 255, 0, 80.0f, 270 - tsk->timer * 10);
@@ -856,7 +860,7 @@ void game_TskSprOverSwing(Tsk *tsk)
     GameInfo *game;
     LocalSpr sp;    // unused in the original as well: the debug info lists it and the stack frame has room for it
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
     }
@@ -908,10 +912,10 @@ void game_TskSprBallStop(Tsk *tsk)
 
     game = tsk->ptr;
     ball = &game->cur_plyr->ball;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         TSK_FuncExit(game_TskSprBall);
 
         growup = tsk->work[0];
@@ -945,7 +949,7 @@ void game_TskSprBallStop(Tsk *tsk)
             moji_flag++;
         }
     }
-    SPR_SetSprInfo(9, 10, &bar);
+    SPR_SetSprInfo(9, W00_BO, &bar);
     if (growup > 0 || penalty_flag > 0) {
         SPR_ScaleSpr(&bar, 255, tsk->work[0], 112.0f, 1.3f, 1.0f);
         SPR_ScaleSpr(&bar, 255, tsk->work[4], 262.0f, 1.3f, 1.0f);
@@ -964,8 +968,8 @@ void game_TskSprBallStop(Tsk *tsk)
         RWSortSquare(&squ);
     }
     if (moji_flag) {
-        SPR_SetSprInfo(9, 0, &sdist);
-        SPR_SetSprInfo(9, 1, &srest);
+        SPR_SetSprInfo(9, HIK2, &sdist);
+        SPR_SetSprInfo(9, NOK1, &srest);
         if (growup > 0 || penalty_flag > 0) {
             game_SprGrdAttr(attr, 54.0f);
             SPR_NormSpr(&sdist, 255, 0, 78.0f, 150.0f);
@@ -974,13 +978,13 @@ void game_TskSprBallStop(Tsk *tsk)
             SPR_NormSpr(&srest, 255, 0, 181.0f, 213.0f);
             game_SprDispDistNum(rest, 322.0f, 213.0f);
             if (growup > 0) {
-                SPR_SetSprInfo(9, 2, &level);
-                SPR_SetSprInfo(9, ball_w + 4, &type);
+                SPR_SetSprInfo(9, LVU1, &level);
+                SPR_SetSprInfo(9, ball_w + S01_STR1, &type);
                 SPR_NormSpr(&level, 255, 0, 82.0f, 307.0f);
                 SPR_NormSpr(&type, 255, 0, 338.0f, 305.0f);
             }
             if (penalty_flag > 0) {
-                SPR_SetSprInfo(9, 14, &pena);
+                SPR_SetSprInfo(9, PENA01, &pena);
                 SPR_NormSpr(&pena, 255, 0, 96.0f, 297.0f);
             }
         } else {
@@ -1006,10 +1010,10 @@ void game_TskSprCupIn(Tsk *tsk)
     GameInfo *game;
 
     game = tsk->ptr;
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         if (game_CupInInit(game, tsk)) {
             tsk->stat = 1;
         } else {
@@ -1046,12 +1050,12 @@ void game_TskSprGiveUp(Tsk *tsk)
 
     game = tsk->ptr;
 
-    SPR_SetSprInfo(5, 3, &sp);
+    SPR_SetSprInfo(5, K09_GIV1, &sp);
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         tsk->work[0] = (640.0f - sp.w) / 2.0f;
         tsk->work[1] = 450.0f;
         tsk->work[3] = 0.0f;
@@ -1111,10 +1115,10 @@ void game_TskSprFace(Tsk *tsk)
     game = tsk->ptr;
     plyr_num = game->player_num;
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         tsk->work[2] = 1.5f;
         tsk->work[4] = 640.0f;
 
@@ -1133,7 +1137,7 @@ void game_TskSprFace(Tsk *tsk)
     case 1:
         xx = game_ita_intvl[plyr_num - 1];
         for (i = 0; i < plyr_num; i++) {
-            SPR_SetSprInfo(5, 0, &sp);
+            SPR_SetSprInfo(5, P1, &sp);
             SPR_NormSpr(&sp, 255, 0, tsk->work[4] + i * xx, 332.0f);
         }
         j = 0;
@@ -1155,7 +1159,7 @@ void game_TskSprFace(Tsk *tsk)
         z[0] = game_ita_intvl[plyr_num - 1];
         x[0] = game_ita_xy[plyr_num - 1];
         for (i = 0; i < plyr_num; i++) {
-            SPR_SetSprInfo(5, 0, &sp);
+            SPR_SetSprInfo(5, P1, &sp);
             SPR_NormSpr(&sp, 255, 0, x[0] + i * z[0], 332.0f);
         }
 
@@ -1168,7 +1172,7 @@ void game_TskSprFace(Tsk *tsk)
         if (tsk->work[4] != x[1]) {
             // two shadows that go in front of the names
             for (i = 0; i < plyr_num; i++) {
-                SPR_SetSprInfo(1, game->plyr_ary[i].pd->no + 42, &name);
+                SPR_SetSprInfo(1, game->plyr_ary[i].pd->no + _N01_ARA, &name);
                 SPR_NormSpr(&name, 64, 0, tsk->work[4] + i * z[1], 316.0f);
                 SPR_NormSpr(&name, 64, 0, tsk->work[4] + (i * z[1] + 40.0f), 316.0f);
             }
@@ -1193,18 +1197,18 @@ void game_TskSprFace(Tsk *tsk)
 
         game_SprChkAdd(&tsk->work[5], x[1], 120.0f);
         for (i = 0; i < plyr_num; i++) {
-            SPR_SetSprInfo(1, game->plyr_ary[i].pd->no + 42, &name);
+            SPR_SetSprInfo(1, game->plyr_ary[i].pd->no + _N01_ARA, &name);
             SPR_NormSpr(&name, 255, 0, tsk->work[0] + i * z[1], 316.0f);
             if (stroke[i] > -1 && stroke[i] < 10) {
                 // the digits stand in two rows of five
                 xof = stroke[i] % 5;
                 yof = stroke[i] / 5;
-                SPR_SetSprInfo(5, 1, &sp);
+                SPR_SetSprInfo(5, DASUU, &sp);
                 sp.w = 67.0f;
                 sp.h = 55.0f;
                 SPR_NormSprUVOfst(&sp, 255, 0, x[0] + i * z[0] + 85.0f, 340.0f, xof * sp.w, yof * sp.h);
 
-                SPR_SetSprInfo(5, 2, &sp);
+                SPR_SetSprInfo(5, STROKE, &sp);
                 SPR_NormSpr(&sp, 255, 0, x[0] + i * z[0] + 75.0f, 395.0f);
             }
         }
@@ -1214,7 +1218,7 @@ void game_TskSprFace(Tsk *tsk)
         z[0] = game_ita_intvl[plyr_num - 1];
         x[0] = game_ita_xy[plyr_num - 1];
         for (i = 0; i < plyr_num; i++) {
-            SPR_SetSprInfo(5, 0, &sp);
+            SPR_SetSprInfo(5, P1, &sp);
             SPR_NormSpr(&sp, alpha, 0, x[0] + i * z[0], 332.0f);
         }
 
@@ -1231,17 +1235,17 @@ void game_TskSprFace(Tsk *tsk)
             SPR_SetSprInfo(4, game->plyr_ary[i].pd->no, &face);
             SPR_NormSpr(&face, alpha, 0, x[5] + i * z[5], 341.0f);
 
-            SPR_SetSprInfo(1, game->plyr_ary[i].pd->no + 42, &name);
+            SPR_SetSprInfo(1, game->plyr_ary[i].pd->no + _N01_ARA, &name);
             SPR_NormSpr(&name, alpha, 0, x[1] + i * z[1], 316.0f);
             if (stroke[i] > -1 && stroke[i] < 10) {
                 xof = stroke[i] % 5;
                 yof = stroke[i] / 5;
-                SPR_SetSprInfo(5, 1, &sp);
+                SPR_SetSprInfo(5, DASUU, &sp);
                 sp.w = 67.0f;
                 sp.h = 55.0f;
                 SPR_NormSprUVOfst(&sp, 255, 0, x[0] + i * z[0] + 85.0f, 340.0f, xof * sp.w, yof * sp.h);
 
-                SPR_SetSprInfo(5, 2, &sp);
+                SPR_SetSprInfo(5, STROKE, &sp);
                 SPR_NormSpr(&sp, 255, 0, x[0] + i * z[0] + 75.0f, 395.0f);
             }
         }

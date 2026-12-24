@@ -5,10 +5,10 @@ The rules are those of the [Hard Hitter Tennis project](https://github.com/lemiu
 - **What counts:** every instruction, every address and every constant is the original's (`python tools/compare.py`, exit code 0), and `build/bin/rules` has no [match] finding.
   Don't leave a function in `src/` that differs.
 - **Names** are the recorded ones, odd spellings included.
-- **Constants:** a set of numbers whose names the game has as text has an enum in `include/library.h`: ATTR_ (kinds of ground), MEM_TYPE_ (memory types), CLUB_, SHOT_, SS_ (sound effects, not
-  in opening/), CALG_NO_ (cameras) and FOCUS_ (steps of the memory card). Use a name only where the code shows that the number has that meaning: the bytes don't check it. Other numbers
-  stay numbers for now, though the debug info names many of them (NOTES.md, "Open").
-- **Generated files:** `include/types.h`, `functions.h`, `globals.h`, `opening.h` and the lists in `config/`. Change `tools/extract.py`, not the files.
+- **Constants** have the names of the original's enums, which the debug info keeps for every file that included them, used or not. `include/constants.h` has those of several files, `include/opening.h` those
+  that only opening/ has, and an enum of a single file stands in that file. Use a name only where the code shows that the number has that meaning: the bytes don't check it. `rules` (R5) reports a name in a
+  file whose debug info doesn't have it.
+- **Generated files:** `include/types.h`, `constants.h`, `functions.h`, `globals.h`, `opening.h` and the lists in `config/`. Change `tools/extract.py`, not the files.
 - **opening/ (R1):** it was a program of its own, with other versions of PlayerData, Option_Data and `common`. `include/opening.h` has these, and its files include it in place of common.h.
 - **Macros of our own** are in `include/library.h`, marked as ours, and used only where compiling confirms them.
 - **The compiler's workarounds:** `"ints"`, `"loops"` and `"varargs"` in `config/toolchain.json` stand in for a release that isn't available. Don't work around them in the source: write the

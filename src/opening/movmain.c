@@ -1,8 +1,8 @@
 // movmain.c -- the movie player: memory, threads and state
 //
 // One thread reads the file and splits it into picture and sound data, another one decodes the pictures. The caller calls
-// MovieUpdate in each frame, which lets them run and then copies a decoded picture into the raster. movie->status:
-// 0 stopped, 1 filling the buffers, 2 playing, 3 told to stop, 4 all of the file is read, 5 finished.
+// MovieUpdate in each frame, which lets them run and then copies a decoded picture into the raster. movie->status is
+// MOVIE_...: START fills the buffers, ABORT is told to stop, and at TERM all of the file is read.
 // movie->movieInfo.flags: 1 start again at the end, 4 the movie has sound.
 //
 // Where a member is reached as (&movie->x)->y, the original had macros that took the structure's address: the code computes
@@ -106,7 +106,7 @@ RwBool MovieOpen(RwChar *bsfilename, RwUInt32 width, RwUInt32 height, RwUInt32 f
         return FALSE;
     }
 
-    movie->status = 0;
+    movie->status = MOVIE_STOP;
     return TRUE;
 }
 
@@ -122,7 +122,7 @@ void MovieStart(void)
     if (!movie) {
         return;
     }
-    if (movie->status == 1 || movie->status == 2) {
+    if (movie->status == MOVIE_START || movie->status == MOVIE_PLAYING) {
         return;
     }
     if (movie->status) {
@@ -149,7 +149,7 @@ void MovieStart(void)
     StartThread(movie->fileReadTh, NULL);
     StartThread(movie->videoDecTh, &movie->videoDec);
 
-    movie->status = 1;
+    movie->status = MOVIE_START;
     return;
 }
 
@@ -165,12 +165,12 @@ void MovieStop(void)
     if (!movie) {
         return;
     }
-    if (movie->status == 0) {
+    if (movie->status == MOVIE_STOP) {
         return;
     }
-    while (movie->status != 5) {
-        if (movie->status == 2) {
-            movie->status = 3;
+    while (movie->status != MOVIE_END) {
+        if (movie->status == MOVIE_PLAYING) {
+            movie->status = MOVIE_ABORT;
         }
         RotateThreadReadyQueue(0);
         MovieToRaster();
@@ -187,7 +187,7 @@ void MovieStop(void)
         sceSifFreeIopHeap((void *) (&movie->audioDec)->iopBuff);
     }
 
-    movie->status = 0;
+    movie->status = MOVIE_STOP;
     return;
 }
 
@@ -229,10 +229,10 @@ void MovieUpdate(void)
     if (!movie) {
         return;
     }
-    if (movie->status == 0) {
+    if (movie->status == MOVIE_STOP) {
         return;
     }
-    if (movie->status == 5 && (movie->movieInfo.flags & 1)) {
+    if (movie->status == MOVIE_END && (movie->movieInfo.flags & 1)) {
         MovieStop();
         MovieStart();
     }
@@ -246,7 +246,8 @@ void MovieUpdate(void)
 ================
 fileReadMain
 
-The thread that reads the file. It sets the status to 2 once the buffers are full, and to 5 when all pictures are decoded
+The thread that reads the file. It sets the status to MOVIE_PLAYING once the buffers are full, and to
+MOVIE_END when all pictures are decoded
 ================
 */
 static void fileReadMain(void)
@@ -263,9 +264,9 @@ static void fileReadMain(void)
     readrest = movie->strf.size;
     writerest = movie->strf.size - 4;
 
-    while (movie->status != 4
+    while (movie->status != MOVIE_TERM
         && (&movie->videoDec)->state != 3) {
-        if (movie->status == 3) {
+        if (movie->status == MOVIE_ABORT) {
             (&movie->videoDec)->state = 1;
         }
 
@@ -288,17 +289,17 @@ static void fileReadMain(void)
             readBufEndGet(&movie->readBuf, proceed);
             writerest -= proceed;
             if (writerest <= 0) {
-                movie->status = 4;
+                movie->status = MOVIE_TERM;
             }
         }
 
         // play when there is sound for the whole IOP buffer, and all frame buffers are full
-        if (movie->status == 1 && (!(movie->movieInfo.flags & 4) || (&movie->audioDec)->totalBytesSent >= 0x6000)
+        if (movie->status == MOVIE_START && (!(movie->movieInfo.flags & 4) || (&movie->audioDec)->totalBytesSent >= 0x6000)
             && voBufIsFull(&movie->voBuf)) {
             if (movie->movieInfo.flags & 4) {
                 audioDecStart(&movie->audioDec);
             }
-            movie->status = 2;
+            movie->status = MOVIE_PLAYING;
         }
 
         if (movie->movieInfo.flags & 4) {
@@ -318,7 +319,7 @@ static void fileReadMain(void)
     if (movie->movieInfo.flags & 4) {
         audioDecReset(&movie->audioDec);
     }
-    movie->status = 5;
+    movie->status = MOVIE_END;
     return;
 }
 

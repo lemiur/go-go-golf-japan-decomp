@@ -1,6 +1,6 @@
 // mcsl.c -- saving and loading: the steps, and what they show
 //
-// lw->focus is the step, FOCUS_... in library.h, which has the names from seqname.
+// lw->focus is the step, FOCUS_... seqname has the same names as text.
 // Each step has a picture with its message. The work with the card itself is in mcmain.c: MemCardSystemSeq does what belongs to a
 // step and returns how it went. What is saved is all of common.
 //
@@ -82,6 +82,8 @@ static struct {
     int reply_dat;    // what MemCardMain returns at the end
     int retry;
 } localwork, *lw = &localwork;
+enum { SP_BACK, SP_TITL, SP_SSSS, SP_PSMS, SP_PS00, SP_NAME, SP_NM00, SP_SELC, SP_SUAA, SP_MESS };
+
 static ObjIni ObjData[] = {
     { "same/back", 0.5f, 0.5f, 1.0f, 1.0f, 0, -1 },
     { "mem/load", 0.5f, 0.9f, 1.0f, 1.0f, 0, -1 },
@@ -119,29 +121,29 @@ RwInt32 Program000(RwInt32 sw)
     case 0:
         opModeSw8 = sw;
         if (sw) {
-            ObjNo[0] = TextureSetAll(ObjData, 1);
-            ObjNo[1] = TextureSetAll(&ObjData[sw], 1);
+            ObjNo[SP_BACK] = TextureSetAll(ObjData, 1);
+            ObjNo[SP_TITL] = TextureSetAll(&ObjData[sw], 1);
         }
-        ObjNo[3] = CharaReadNext(Pfile, 3);
-        ObjNo[4] = CopyTexture(ObjNo[3], 4, 0);
-        ObjNo[5] = CharaReadNext(Nfile, 7);
-        ObjNo[6] = CopyTexture(ObjNo[5], 4, 0);
-        ObjNo[8] = ReadTexture("mem/suji0");
-        ObjNo[9] = -1;
+        ObjNo[SP_PSMS] = CharaReadNext(Pfile, 3);
+        ObjNo[SP_PS00] = CopyTexture(ObjNo[SP_PSMS], 4, 0);
+        ObjNo[SP_NAME] = CharaReadNext(Nfile, 7);
+        ObjNo[SP_NM00] = CopyTexture(ObjNo[SP_NAME], 4, 0);
+        ObjNo[SP_SUAA] = ReadTexture("mem/suji0");
+        ObjNo[SP_MESS] = -1;
         TextureLock = 110;
-        ObjNo[7] = ReadTexture("mem/cursor");
-        obj[ObjNo[7]].scrPy = 0.393f;
-        obj[ObjNo[7]].color.alpha = 128;
-        ObjNo[2] = TextureSetAll(&ObjData[3], 2);
+        ObjNo[SP_SELC] = ReadTexture("mem/cursor");
+        obj[ObjNo[SP_SELC]].scrPy = 0.393f;
+        obj[ObjNo[SP_SELC]].color.alpha = 128;
+        ObjNo[SP_SSSS] = TextureSetAll(&ObjData[3], 2);
         TextureLock = 0;
         opModeSw3++;
         break;
     case 1:
         if (sw) {
-            Fade_Inn(ObjNo[0], 1, 30);
-            MoveUinn(ObjNo[1], 30, 15);
-            Zoom_Out(ObjNo[1], 30, 15, 2.0f, 1.0f);
-            if ((ret = obj[ObjNo[1]].flags) != 0) {
+            Fade_Inn(ObjNo[SP_BACK], 1, 30);
+            MoveUinn(ObjNo[SP_TITL], 30, 15);
+            Zoom_Out(ObjNo[SP_TITL], 30, 15, 2.0f, 1.0f);
+            if ((ret = obj[ObjNo[SP_TITL]].flags) != 0) {
                 opModeSw3 = 0;
             }
         } else {
@@ -182,36 +184,36 @@ RwInt32 ProgramMsg(RwInt32 no)
             break;
         }
         opModeSw7 = no;
-        opModeSw3 = ObjNo[9] != -1 ? 1 : 2;
+        opModeSw3 = ObjNo[SP_MESS] != -1 ? 1 : 2;
         break;
     case 1:
-        Fade_Out(ObjNo[9], 1, 6);
-        if (obj[ObjNo[9]].flags) {
-            TexBufReset(ObjNo[9]);
-            TextureInit(ObjNo[9]);
+        Fade_Out(ObjNo[SP_MESS], 1, 6);
+        if (obj[ObjNo[SP_MESS]].flags) {
+            TexBufReset(ObjNo[SP_MESS]);
+            TextureInit(ObjNo[SP_MESS]);
             opModeSw3++;
         }
         break;
     case 2:
         TextureLock = 109;
-        ObjNo[9] = ReadTexture(MsgChar[opModeSw7]);
+        ObjNo[SP_MESS] = ReadTexture(MsgChar[opModeSw7]);
         TextureLock = 0;
-        if (obj[ObjNo[9]].dot_h >= 51) {
-            PsetTexture(ObjNo[9], 0.5f, 0.5f);
+        if (obj[ObjNo[SP_MESS]].dot_h >= 51) {
+            PsetTexture(ObjNo[SP_MESS], 0.5f, 0.5f);
         } else {
-            PsetTexture(ObjNo[9], 0.5f, 0.08f);
+            PsetTexture(ObjNo[SP_MESS], 0.5f, 0.08f);
         }
         opModeSw3++;
         break;
     case 3:
-        Fade_Inn(ObjNo[9], 1, 6);
-        if (obj[ObjNo[9]].flags) {
-            TexCntReset(ObjNo[9]);
+        Fade_Inn(ObjNo[SP_MESS], 1, 6);
+        if (obj[ObjNo[SP_MESS]].flags) {
+            TexCntReset(ObjNo[SP_MESS]);
             opModeSw3++;
         }
         break;
     case 4:
-        if (++obj[ObjNo[9]].cont0 > 12.0f) {
+        if (++obj[ObjNo[SP_MESS]].cont0 > 12.0f) {
             opModeSw3 = 0;
             ret++;
         }
@@ -231,16 +233,16 @@ void MessSSS(void)
 {
     switch (opModeSw4) {
     case 0:
-        obj[ObjNo[2]].viewf = 2;
-        obj[ObjNo[2] + 1].viewf = -1;
+        obj[ObjNo[SP_SSSS]].viewf = 2;
+        obj[ObjNo[SP_SSSS] + 1].viewf = -1;
         break;
     case 1:
-        obj[ObjNo[2]].viewf = -1;
-        obj[ObjNo[2] + 1].viewf = 2;
+        obj[ObjNo[SP_SSSS]].viewf = -1;
+        obj[ObjNo[SP_SSSS] + 1].viewf = 2;
         break;
     default:
-        obj[ObjNo[2]].viewf = -1;
-        obj[ObjNo[2] + 1].viewf = -1;
+        obj[ObjNo[SP_SSSS]].viewf = -1;
+        obj[ObjNo[SP_SSSS] + 1].viewf = -1;
         break;
     }
 }
@@ -296,7 +298,7 @@ void SelectPanel(void)
     RwInt32 kk;
     SuujiStruct *Sp;
 
-    obj[ObjNo[4] + lw->sel].color.red = 128;
+    obj[ObjNo[SP_PS00] + lw->sel].color.red = 128;
     if (GlobalDate[lw->sel].stat == 0) {
         for (jj = 0; jj < 7; jj++) {
             Sp = &Suuji[lw->sel * 7 + jj];
@@ -317,16 +319,16 @@ UseKey has the buttons that do something in this step
 void Cursor_Sound(RwInt32 UseKey)
 {
     if (opPadTrg & UseKey & 0x20) {
-        GSND_PlaySe(1);
+        GSND_PlaySe(SHUHEN_CHASEL_APEAR);
     }
     if (opPadTrg & UseKey & 0x40) {
-        GSND_PlaySe(9);
+        GSND_PlaySe(SHUHEN_RANK_RANK);
     }
     if (opPadTrg & UseKey & 0xA000) {
-        GSND_PlaySe(8);
+        GSND_PlaySe(SHUHEN_RANK_PLAYER);
     }
     if (opPadTrg & UseKey & 0x5000) {
-        GSND_PlaySe(8);
+        GSND_PlaySe(SHUHEN_RANK_PLAYER);
     }
 }
 
@@ -339,9 +341,9 @@ Shows the cursor at the left or right answer (se 0 or 1), blinking
 */
 void Cursor_Select(RwInt32 se)
 {
-    ObjSet *ost = &obj[ObjNo[7]];
+    ObjSet *ost = &obj[ObjNo[SP_SELC]];
 
-    if (lw->focusold > 0) {
+    if (lw->focusold > FOCUS_INIT) {
         ost->scrPx = se * 0.3f + 0.35f;
         if (((int) ++ost->cont0 & 0x1F) < 21) {
             ost->viewf = 2;
@@ -360,7 +362,7 @@ void Cursor_Delete(void)
 {
     RwInt32 ii;    // unused in the original as well: the debug info lists it and the stack frame has room for it
 
-    obj[ObjNo[7]].viewf = -1;
+    obj[ObjNo[SP_SELC]].viewf = -1;
 }
 
 /*
@@ -383,9 +385,9 @@ void KillDateFiles(void)
         }
     }
     for (ii = 0; ii < 4; ii++) {
-        obj[ObjNo[4] + ii].color.red = 255;
-        obj[ObjNo[4] + ii].viewf = -1;
-        obj[ObjNo[6] + ii].viewf = -1;
+        obj[ObjNo[SP_PS00] + ii].color.red = 255;
+        obj[ObjNo[SP_PS00] + ii].viewf = -1;
+        obj[ObjNo[SP_NM00] + ii].viewf = -1;
         if (GlobalDate[ii].stat == 0) {
             for (jj = 0; jj < 7; jj++) {
                 Sp = &Suuji[ii * 7 + jj];
@@ -436,17 +438,17 @@ void MakeDataFiles(void)
 
         switch (gd->stat) {
         case 0:
-            MoveTexture(ObjNo[4] + ii, ObjNo[3]);
-            PsetTexture(ObjNo[4] + ii, 0.5f, y0);
-            obj[ObjNo[4] + ii].viewf = 2;
+            MoveTexture(ObjNo[SP_PS00] + ii, ObjNo[SP_PSMS]);
+            PsetTexture(ObjNo[SP_PS00] + ii, 0.5f, y0);
+            obj[ObjNo[SP_PS00] + ii].viewf = 2;
 
-            MoveTexture(ObjNo[6] + ii, ObjNo[5] + gd->player);
-            PsetTexture(ObjNo[6] + ii, 0.275f, y0);
-            obj[ObjNo[6] + ii].viewf = 2;
+            MoveTexture(ObjNo[SP_NM00] + ii, ObjNo[SP_NAME] + gd->player);
+            PsetTexture(ObjNo[SP_NM00] + ii, 0.275f, y0);
+            obj[ObjNo[SP_NM00] + ii].viewf = 2;
 
             Sp = &Suuji[ii * 7];
             Sp->Suu = gd->year - 2000.0f;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 3;
@@ -457,7 +459,7 @@ void MakeDataFiles(void)
             }
             Sp = &Suuji[ii * 7 + 1];
             Sp->Suu = gd->month;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 2;
@@ -468,7 +470,7 @@ void MakeDataFiles(void)
             }
             Sp = &Suuji[ii * 7 + 2];
             Sp->Suu = gd->YY - 2000.0f;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 3;
@@ -479,7 +481,7 @@ void MakeDataFiles(void)
             }
             Sp = &Suuji[ii * 7 + 3];
             Sp->Suu = gd->MM;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 2;
@@ -490,7 +492,7 @@ void MakeDataFiles(void)
             }
             Sp = &Suuji[ii * 7 + 4];
             Sp->Suu = gd->DD;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 2;
@@ -501,7 +503,7 @@ void MakeDataFiles(void)
             }
             Sp = &Suuji[ii * 7 + 5];
             Sp->Suu = gd->HH;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 2;
@@ -512,7 +514,7 @@ void MakeDataFiles(void)
             }
             Sp = &Suuji[ii * 7 + 6];
             Sp->Suu = gd->FF;
-            Sp->Mas = ObjNo[8];
+            Sp->Mas = ObjNo[SP_SUAA];
             Sp->Pir = 0;
             Sp->Tan = -1;
             Sp->Ket = 2;
@@ -524,14 +526,14 @@ void MakeDataFiles(void)
             opModeSw5 = ii + 1;
             break;
         case 1:
-            MoveTexture(ObjNo[4] + ii, ObjNo[3] + 1);
-            PsetTexture(ObjNo[4] + ii, 0.5f, 0.7f - ii * 0.15f);
-            obj[ObjNo[4] + ii].viewf = 2;
+            MoveTexture(ObjNo[SP_PS00] + ii, ObjNo[SP_PSMS] + 1);
+            PsetTexture(ObjNo[SP_PS00] + ii, 0.5f, 0.7f - ii * 0.15f);
+            obj[ObjNo[SP_PS00] + ii].viewf = 2;
             break;
         case 2:
-            MoveTexture(ObjNo[4] + ii, ObjNo[3] + 2);
-            PsetTexture(ObjNo[4] + ii, 0.5f, 0.7f - ii * 0.15f);
-            obj[ObjNo[4] + ii].viewf = 2;
+            MoveTexture(ObjNo[SP_PS00] + ii, ObjNo[SP_PSMS] + 2);
+            PsetTexture(ObjNo[SP_PS00] + ii, 0.5f, 0.7f - ii * 0.15f);
+            obj[ObjNo[SP_PS00] + ii].viewf = 2;
             break;
         }
     }
@@ -687,6 +689,8 @@ static void _MCprintSeq(int n)
     }
 }
 
+enum { INIT, MOVE, END };
+
 /*
 ================
 MemCardMain
@@ -702,28 +706,28 @@ int MemCardMain(int mode)
 
     switch (opModeSw4) {    // as in MessSSS
     case 0:
-        obj[ObjNo[2]].viewf = 2;
-        obj[ObjNo[2] + 1].viewf = -1;
+        obj[ObjNo[SP_SSSS]].viewf = 2;
+        obj[ObjNo[SP_SSSS] + 1].viewf = -1;
         break;
     case 1:
-        obj[ObjNo[2]].viewf = -1;
-        obj[ObjNo[2] + 1].viewf = 2;
+        obj[ObjNo[SP_SSSS]].viewf = -1;
+        obj[ObjNo[SP_SSSS] + 1].viewf = 2;
         break;
     default:
-        obj[ObjNo[2]].viewf = -1;
-        obj[ObjNo[2] + 1].viewf = -1;
+        obj[ObjNo[SP_SSSS]].viewf = -1;
+        obj[ObjNo[SP_SSSS] + 1].viewf = -1;
         break;
     }
 
     reply = 0;
     switch (lw->rno[0]) {
-    case 0:
+    case INIT:
         lw->mode = mode;
         lw->focus = FOCUS_INIT;
-        lw->focusold = -1;
+        lw->focusold = FOCUS_NONE;
         lw->rno[0]++;
         // fall through
-    case 1:
+    case MOVE:
         if (lw->focus != lw->focusold) {
             if (ProgramMsg(lw->focus)) {
                 lw->focusold = lw->focus;
@@ -746,7 +750,7 @@ int MemCardMain(int mode)
             opModeSw4 = -1;
             Cursor_Sound(0xA060);
             Cursor_Select(lw->sel);
-            lw->slot = -1;
+            lw->slot = SL_NO_SLOT;
             if (opPadTrg & 0x20) {
                 Cursor_Delete();
                 opModeSw4 = lw->sel;
@@ -782,16 +786,16 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_SLOT:
             ret = MemCardSystemSeq(FOCUS_CHECK_SLOT);
             switch (ret) {
-            case 3:
+            case MSG_NO_CARD:
                 lw->focus = FOCUS_ERR_NOCARD;
                 break;
-            case 4:
+            case MSG_NO_FORMAT:
                 lw->focus = FOCUS_ERR_NOFORMAT;
                 break;
-            case 2:
+            case MSG_BAD_CARD:
                 lw->focus = FOCUS_ERR_BADCARD;
                 break;
-            case 0:
+            case MSG_OK:
                 lw->focus = FOCUS_CHECK_DIR;
                 break;
             default:
@@ -802,17 +806,17 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_DIR:
             ret = MemCardSystemSeq(FOCUS_CHECK_DIR);
             switch (ret) {
-            case 5:
+            case MSG_NO_DIR:
                 if (lw->mode == 0) {
                     lw->focus = FOCUS_CONFIRM_NEWDATA;
                 } else {
                     lw->focus = FOCUS_ERR_NOFILE;
                 }
                 break;
-            case 7:
+            case MSG_DIR_EXIST:
                 lw->focus = FOCUS_CHECK_ICON;
                 break;
-            case 3:
+            case MSG_NO_CARD:
                 lw->focus = FOCUS_ERR_NOCARD;
                 break;
             default:
@@ -823,17 +827,17 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_ICON:
             ret = MemCardSystemSeq(FOCUS_CHECK_ICON);
             switch (ret) {
-            case 6:
+            case MSG_NO_ICON:
                 if (lw->mode == 0) {
                     lw->focus = FOCUS_CONFIRM_NEWDATA;
                 } else {
                     lw->focus = FOCUS_ERR_NOFILE;
                 }
                 break;
-            case 8:
+            case MSG_ICON_EXIST:
                 lw->focus = FOCUS_CHECK_FILE;
                 break;
-            case 3:
+            case MSG_NO_CARD:
                 lw->focus = FOCUS_ERR_NOCARD;
                 break;
             default:
@@ -844,7 +848,7 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_FILE:
             ret = MemCardSystemSeq(FOCUS_CHECK_FILE);
             switch (ret) {
-            case 0:
+            case MSG_OK:
                 lw->focus = FOCUS_SELECT_FILE;
                 MemCardPrintFileList();
                 MakeDataFiles();
@@ -852,10 +856,10 @@ int MemCardMain(int mode)
                     lw->focus = FOCUS_END_SAVE;
                 }
                 break;
-            case 3:
+            case MSG_NO_CARD:
                 lw->focus = FOCUS_ERR_NOCARD;
                 break;
-            case 10:
+            case MSG_FILE_NOTEXIST:
                 lw->focus = FOCUS_ERR_NOFILE;
                 break;
             default:
@@ -866,24 +870,24 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_FILE_EXIST:
             ret = MemCardSystemSeq(FOCUS_CHECK_FILE_EXIST);
             switch (ret) {
-            case 9:
+            case MSG_FILE_EXIST:
                 if (lw->mode == 0) {
                     lw->focus = FOCUS_CONFIRM_OVERWRITE;
                 } else {
                     lw->focus = FOCUS_CONFIRM_LOAD;
                 }
                 break;
-            case 10:
+            case MSG_FILE_NOTEXIST:
                 if (lw->mode == 0) {
                     lw->focus = FOCUS_CONFIRM_NEWFILE;
                 } else {
                     lw->focus = FOCUS_ERR_CANNOT_LOAD;
                 }
                 break;
-            case 11:
+            case MSG_FILE_ENOUGHSPACE:
                 lw->focus = FOCUS_ERR_NOSPACE;
                 break;
-            case 3:
+            case MSG_NO_CARD:
                 lw->focus = FOCUS_ERR_NOCARD;
                 break;
             default:
@@ -1198,16 +1202,16 @@ int MemCardMain(int mode)
             if (lw->cnt[0]++ > 0) {    // from the second frame on, so that the message can be seen. The same below
                 ret = MemCardSystemSeq(FOCUS_IN_MAKENEWDATA);
                 switch (ret) {
-                case 0:
+                case MSG_OK:
                     lw->focus = FOCUS_END_MAKENEWDATA;
                     break;
-                case 11:
+                case MSG_FILE_ENOUGHSPACE:
                     lw->focus = FOCUS_ERR_NOSPACE;
                     break;
-                case 1:
+                case MSG_NG:
                     lw->focus = FOCUS_ERR_MAKENEWDATA;
                     break;
-                case 3:
+                case MSG_NO_CARD:
                     lw->focus = FOCUS_ERR_NOCARD;
                     break;
                 default:
@@ -1220,13 +1224,13 @@ int MemCardMain(int mode)
             if (lw->cnt[0]++ > 0) {
                 ret = MemCardSystemSeq(FOCUS_IN_FORMAT);
                 switch (ret) {
-                case 0:
+                case MSG_OK:
                     lw->focus = FOCUS_END_FORMAT;
                     break;
-                case 1:
+                case MSG_NG:
                     lw->focus = FOCUS_ERR_FORMAT;
                     break;
-                case 3:
+                case MSG_NO_CARD:
                     lw->focus = FOCUS_ERR_NOCARD;
                     break;
                 default:
@@ -1290,13 +1294,13 @@ int MemCardMain(int mode)
             if (lw->cnt[0]++ > 0) {
                 ret = MemCardSystemSeq(FOCUS_CHECK_END_SAVE);
                 switch (ret) {
-                case 0:
+                case MSG_OK:
                     lw->focus = FOCUS_END_SAVE;
                     MemCardPrintFileList();
                     MakeDataFiles();
                     opModeSw6 = 1;
                     break;
-                case 3:
+                case MSG_NO_CARD:
                     lw->focus = FOCUS_ERR_NOCARD;
                     break;
                 default:
@@ -1317,17 +1321,17 @@ int MemCardMain(int mode)
             if (lw->cnt[0]++ > 0) {
                 ret = MemCardSystemSeq(FOCUS_IN_SAVE);
                 switch (ret) {
-                case 0:
+                case MSG_OK:
                     lw->focus = FOCUS_CHECK_END_SAVE;
                     lw->cnt[0] = 0;
                     break;
-                case 1:
+                case MSG_NG:
                     lw->focus = FOCUS_ERR_SAVE;
                     break;
-                case 11:
+                case MSG_FILE_ENOUGHSPACE:
                     lw->focus = FOCUS_ERR_NOSPACE_FILE;
                     break;
-                case 3:
+                case MSG_NO_CARD:
                     lw->focus = FOCUS_ERR_NOCARD;
                     break;
                 default:
@@ -1340,16 +1344,16 @@ int MemCardMain(int mode)
             if (lw->cnt[0]++ > 0) {
                 ret = MemCardSystemSeq(FOCUS_IN_LOAD);
                 switch (ret) {
-                case 0:
+                case MSG_OK:
                     lw->focus = FOCUS_END_LOAD;
                     break;
-                case 1:
+                case MSG_NG:
                     lw->focus = FOCUS_ERR_LOAD;
                     break;
-                case 12:
+                case MSG_BAD_HEADER:
                     lw->focus = FOCUS_ERR_LOAD;
                     break;
-                case 3:
+                case MSG_NO_CARD:
                     lw->focus = FOCUS_ERR_NOCARD;
                     break;
                 default:
@@ -1361,7 +1365,7 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_NOCARD_BOOT:
             ret = MemCardSystemSeq(FOCUS_CHECK_NOCARD_BOOT);
             switch (ret) {
-            case 0:
+            case MSG_OK:
                 lw->focus = FOCUS_CHECK_NOSPACE_BOOT;
                 break;
             default:
@@ -1413,7 +1417,7 @@ int MemCardMain(int mode)
         case FOCUS_CHECK_NOSPACE_BOOT:
             ret = MemCardSystemSeq(FOCUS_CHECK_NOSPACE_BOOT);
             switch (ret) {
-            case 0:
+            case MSG_OK:
                 lw->focus = FOCUS_FINISH;
                 lw->reply_dat = -1;
                 lw->cnt[0] = 0;
@@ -1481,7 +1485,7 @@ int MemCardMain(int mode)
             lw->focus = FOCUS_SELECT_SLOT;
         }
         break;
-    case 2:
+    case END:
         printf("=== MemCard end phase ===\n");
     }
 
@@ -1638,10 +1642,10 @@ void opgDataLoadMain(void)
         common.Option_Inf.Dualshock_flag = bak;
         switch (ret) {
         case 1:
-            opModeSw1 = 7;
+            opModeSw1 = OPMODESW_GI;
             break;
         case -1:
-            opModeSw1 = 10;
+            opModeSw1 = OPMODESW_TX;
             break;
         }
         break;

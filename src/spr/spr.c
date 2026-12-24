@@ -26,9 +26,9 @@ void SPR_InitMdul(float cent_x, float cent_y)
 {
     int i;
 
-    spr_info = MEM_Alloc(-1, MEM_TYPE_SPR_MDUL, sizeof(Spr) * 200);
-    spr_raster = MEM_Alloc(-1, MEM_TYPE_SPR_MDUL, sizeof(RwRaster *) * 200);
-    info = MEM_Alloc(-1, MEM_TYPE_SPR_MDUL, sizeof(SPR_INFO) * 200);
+    spr_info = MEM_Alloc(-1, MAGSYS_MEMTYPE_SPR_MDUL, sizeof(Spr) * 200);
+    spr_raster = MEM_Alloc(-1, MAGSYS_MEMTYPE_SPR_MDUL, sizeof(RwRaster *) * 200);
+    info = MEM_Alloc(-1, MAGSYS_MEMTYPE_SPR_MDUL, sizeof(SPR_INFO) * 200);
     for (i = 0; i < 200; i++) {
         spr_raster[i] = NULL;
     }
@@ -258,7 +258,7 @@ static void spr_FastSprite(LocalSpr *spr)
     int i;
     int mt;
 
-    mt = MEM_SetType(MEM_TYPE_VULD);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_VULD);
 
     RwRenderStateSet(rwRENDERSTATETEXTURERASTER, spr->raster);
     spr_SetScreen(&v2d[0], spr->p0.x, spr->p0.y, spr->p0.z);
@@ -625,7 +625,7 @@ Destroys the raster in ptr after 10 frames, or when the task is deleted
 */
 static void spr_TskDestroyRasterDelay(Tsk *tsk)
 {
-    if (tsk->stat == -1 || tsk->timer > 10) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->timer > 10) {
         if (!RwRasterDestroy(tsk->ptr)) {
             DBG_FatalErr("RasterDestroyError", NULL, NULL, NULL);
         }

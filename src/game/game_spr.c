@@ -33,8 +33,8 @@ void game_ReadTexture(GameInfo *game, int idx, int no)
     int len = 0;
     RwMemory mem;
 
-    if (idx >= 12) {
-        idx = 8;
+    if (idx >= GAME_STX_NUM) {
+        idx = GAME_STX_BACK1;
     }
 
     {
@@ -49,7 +49,7 @@ void game_ReadTexture(GameInfo *game, int idx, int no)
     }
     printf("LOAD STX FILE END");
 
-    mt = MEM_SetType(MEM_TYPE_SET_STX);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_SET_STX);
 
     mem.start = (RwUInt8 *) game->stx_file_buf + 200 * 1024;
     mem.length = len;
@@ -207,13 +207,13 @@ void game_SprDispDistNum(float suu, float x, float y)
     LocalSpr sy;
     LocalSpr ten;
 
-    SPR_SetSprInfo(9, 13, &ten);
-    SPR_SetSprInfo(9, 3, &sp);
+    SPR_SetSprInfo(9, YS, &ten);
+    SPR_SetSprInfo(9, NUM, &sp);
     sp.w = 48.0f;
 
     if (suu < 1.0) {
         num = (int) (suu * 100.0f);
-        SPR_SetSprInfo(9, 12, &sy);
+        SPR_SetSprInfo(9, YM, &sy);
 
         SPR_NormSpr(&sp, 255, 0, x, y);
         SPR_NormSpr(&ten, 255, 0, x + 48.0f, y);
@@ -224,7 +224,7 @@ void game_SprDispDistNum(float suu, float x, float y)
         game_SprDispFlushRightNumber(&sp, 255, x, y, 1.0f, 1.0f, 48.0f, num, 2);
     } else {
         num = (int) (suu / 0.914f);
-        SPR_SetSprInfo(9, 11, &sy);
+        SPR_SetSprInfo(9, Y, &sy);
 
         x += 144.0f;
         SPR_NormSpr(&sy, 255, 0, x, y + 5.0f);
@@ -252,7 +252,7 @@ void game_SprDispParNum(int suu, float x, float y, float kx, float ky, int flag)
         alpha = 64;
     }
 
-    SPR_SetSprInfo(1, 40, &sp);
+    SPR_SetSprInfo(1, SU19, &sp);
     sp.w = 13.0f;
     if (flag & 0xF) {
         x += kx * 42.0f;
@@ -283,14 +283,14 @@ int game_ChkPenalty(int attr)
     int ret;
 
     switch (attr) {
-    case ATTR_OB:
-    case ATTR_PONDS:
-    case ATTR_PONDB:
-    case ATTR_WATER:
-    case ATTR_SEA:
-    case ATTR_FALL:
-    case ATTR_ROCK:
-    case ATTR_ETCOB:
+    case L_OB:
+    case L_PONDS:
+    case L_PONDB:
+    case L_WATER:
+    case L_SEA:
+    case L_FALL:
+    case L_ROCK:
+    case L_ETCOB:
         ret = 1;
         break;
     default:
@@ -314,72 +314,72 @@ void game_SprGrdAttr(int attr, float y)
     float x;
 
     switch (attr) {
-    case ATTR_OB:
-    case ATTR_ETCOB:
-        SPR_SetSprInfo(3, 6, &sp);
+    case L_OB:
+    case L_ETCOB:
+        SPR_SetSprInfo(3, J12_OB1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_FAIRWAY:
-    case ATTR_TREE:
-    case ATTR_WOOD:
-    case ATTR_WOOD3D:
-        SPR_SetSprInfo(3, 1, &sp);
+    case L_FAIRWAY:
+    case L_TREE:
+    case L_WOOD:
+    case L_WOOD3D:
+        SPR_SetSprInfo(3, J02_FW1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_FAIRWAYEDGE:
-        SPR_SetSprInfo(3, 2, &sp);
+    case L_FAIRWAYEDGE:
+        SPR_SetSprInfo(3, J03_LRO1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_ROUGH:
-    case ATTR_FOREST:
-        SPR_SetSprInfo(3, 3, &sp);
+    case L_ROUGH:
+    case L_FOREST:
+        SPR_SetSprInfo(3, J04_LRH1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_PONDS:
-    case ATTR_PONDB:
-    case ATTR_WATER:
-    case ATTR_SEA:
-    case ATTR_FALL:
-        SPR_SetSprInfo(3, 4, &sp);
+    case L_PONDS:
+    case L_PONDB:
+    case L_WATER:
+    case L_SEA:
+    case L_FALL:
+        SPR_SetSprInfo(3, J05_PD1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_BUNKER:
-        SPR_SetSprInfo(3, 5, &sp);
+    case L_BUNKER:
+        SPR_SetSprInfo(3, J06_BAN1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_GREEN:
-    case ATTR_FLAG:
-    case ATTR_PIN:
-    case ATTR_CUP:
-        SPR_SetSprInfo(3, 8, &sp);
+    case L_GREEN:
+    case L_FLAG:
+    case L_PIN:
+    case L_CUP:
+        SPR_SetSprInfo(3, J09_GRN1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_GREENEDGE:
-        SPR_SetSprInfo(3, 9, &sp);
+    case L_GREENEDGE:
+        SPR_SetSprInfo(3, J10_GED1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_TEE:
-        SPR_SetSprInfo(3, 0, &sp);
+    case L_TEE:
+        SPR_SetSprInfo(3, J01_TEE1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_ROAD:
-    case ATTR_BRIDGE:
-    case ATTR_ROCK:
-        SPR_SetSprInfo(3, 10, &sp);
+    case L_ROAD:
+    case L_BRIDGE:
+    case L_ROCK:
+        SPR_SetSprInfo(3, J11_ROD1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
-    case ATTR_DIPOT:
-        SPR_SetSprInfo(3, 7, &sp);
+    case L_DIPOT:
+        SPR_SetSprInfo(3, J08_DIT1, &sp);
         x = (640.0f - sp.w) / 2.0f;
         SPR_NormSpr(&sp, 255, 0, x, y);
         break;
@@ -415,7 +415,7 @@ void game_SprBallPoint(float bp_x, float bp_y, int club, int flag)
     y = 368 - pos_y * 12;
     cz = 0.0f;
 
-    SPR_SetSprInfo(2, 16, &point);
+    SPR_SetSprInfo(2, POINT, &point);
     // rate goes from 0 to 127, so the point from half to full brightness
     SET_COLOR(&point.col, (char) rate + 128, (char) rate + 128, (char) rate + 128, 255);
     SPR_NormSprCent(&point, 255, 0, x + 2.0f, y + 0.0f);
@@ -426,44 +426,44 @@ void game_SprBallPoint(float bp_x, float bp_y, int club, int flag)
 
     if (pos_x == 2) {
         if (flag) {
-            SPR_SetSprInfo(2, 5, &str);
+            SPR_SetSprInfo(2, SJ06_FOK, &str);
         }
         SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
     } else if (pos_x == 1) {
         if (flag) {
-            SPR_SetSprInfo(2, 1, &str);
+            SPR_SetSprInfo(2, SJ02_DRW, &str);
         }
         SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
     } else if (pos_x == -1) {
         if (flag) {
-            SPR_SetSprInfo(2, 2, &str);
+            SPR_SetSprInfo(2, SJ03_FAD, &str);
         }
         SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
     } else if (pos_x == -2) {
         if (flag) {
-            SPR_SetSprInfo(2, 6, &str);
+            SPR_SetSprInfo(2, SJ07_SLC, &str);
         }
         SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
     } else if (pos_y > 0) {
         if (flag) {
-            SPR_SetSprInfo(2, 4, &str);
+            SPR_SetSprInfo(2, SJ05_LOW, &str);
         }
         SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
     } else if (pos_y < 0) {
         if (pos_y == -2 && club >= CLUB_IRON_9) {
             if (flag) {
-                SPR_SetSprInfo(2, 7, &str);
+                SPR_SetSprInfo(2, SJ08_BK, &str);
             }
             SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
         } else {
             if (flag) {
-                SPR_SetSprInfo(2, 3, &str);
+                SPR_SetSprInfo(2, SJ04_HI, &str);
             }
             SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
         }
     } else {
         if (flag) {
-            SPR_SetSprInfo(2, 0, &str);
+            SPR_SetSprInfo(2, SJ01_STR, &str);
         }
         SPR_NormSpr(&str, 255, 0, 487.0f, 404.0f);
     }
@@ -521,7 +521,7 @@ int game_NowPlayChk(GameInfo *game)
     int nowplay;
     int pnum = 0;
 
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < GOLF_PLAYER_MAX; i++) {
         if (GLB_common->Player[i].PlayerST == 0) {
             pnum = i;
             break;
@@ -530,18 +530,18 @@ int game_NowPlayChk(GameInfo *game)
 
     nowplay = GLB_common->Player[pnum].NowPlay;
 
-    if (nowplay != 1) {
+    if (nowplay != PLYR_TOUR_KEN) {
         switch (nowplay) {
-        case 2:
+        case PLYR_TOUR_JPN_B:
             j = 1;
             break;
-        case 3:
+        case PLYR_TOUR_JPN_A:
             j = 2;
             break;
-        case 4:
+        case PLYR_TOUR_WORLD_B:
             j = 3;
             break;
-        case 5:
+        case PLYR_TOUR_WORLD_A:
             j = 4;
             break;
         default:
@@ -565,11 +565,11 @@ Takes the digits in the colour for par, below par or above it
 void disp_score_sub(LocalSpr *sp, int score, int par)
 {
     if (score == par) {
-        SPR_SetSprInfo(0, 27, sp);
+        SPR_SetSprInfo(0, SU19GRE, sp);
     } else if (score < par) {
-        SPR_SetSprInfo(0, 20, sp);
+        SPR_SetSprInfo(0, SU19BLUE, sp);
     } else {
-        SPR_SetSprInfo(0, 28, sp);
+        SPR_SetSprInfo(0, SU19RED, sp);
     }
     sp->w = 13.0f;
 }
@@ -603,8 +603,8 @@ int game_SprPlayerScoreCalc(GameInfo *game, int scr_cnt)
 
     SET_COLOR(&col, 0, 0, 0, 128);
 
-    SPR_SetSprInfo(0, 21, &sp);
-    SPR_SetSprInfo(0, 21, &shadow);
+    SPR_SetSprInfo(0, SU19YEL, &sp);
+    SPR_SetSprInfo(0, SU19YEL, &shadow);
     sp.w = 13.0f;
     shadow.w = sp.w;
     shadow.col = col;
@@ -668,8 +668,8 @@ int game_SprPlayerScoreCalc(GameInfo *game, int scr_cnt)
 
     scr_cnt++;
 
-    SPR_SetSprInfo(0, 20, &sp);
-    SPR_SetSprInfo(0, 20, &shadow);
+    SPR_SetSprInfo(0, SU19BLUE, &sp);
+    SPR_SetSprInfo(0, SU19BLUE, &shadow);
     sp.w = 13.0f;
     shadow.w = sp.w;
     shadow.col = col;
@@ -773,13 +773,13 @@ int game_SprPlayerScoreCalc(GameInfo *game, int scr_cnt)
 
             if (k == 0) {
                 j = 10;
-                SPR_SetSprInfo(0, 27, &sp);
+                SPR_SetSprInfo(0, SU19GRE, &sp);
             } else if (k > 0) {
                 j = 11;
-                SPR_SetSprInfo(0, 28, &sp);
+                SPR_SetSprInfo(0, SU19RED, &sp);
             } else {
                 j = 12;
-                SPR_SetSprInfo(0, 20, &sp);
+                SPR_SetSprInfo(0, SU19BLUE, &sp);
             }
 
             sp.w = 13.0f;
@@ -831,8 +831,8 @@ int game_SprPlayerMatchCalc(GameInfo *game, int scr_cnt)
 
     SET_COLOR(&col, 0, 0, 0, 128);
 
-    SPR_SetSprInfo(0, 21, &sp);
-    SPR_SetSprInfo(0, 21, &shadow);
+    SPR_SetSprInfo(0, SU19YEL, &sp);
+    SPR_SetSprInfo(0, SU19YEL, &shadow);
     sp.w = 13.0f;
     shadow.w = sp.w;
     shadow.col = col;
@@ -890,9 +890,9 @@ int game_SprPlayerMatchCalc(GameInfo *game, int scr_cnt)
 
     scr_cnt++;
 
-    SPR_SetSprInfo(0, 23, &maru);
-    SPR_SetSprInfo(0, 24, &batu);
-    SPR_SetSprInfo(0, 26, &sankaku);
+    SPR_SetSprInfo(0, SHOHAI_1, &maru);
+    SPR_SetSprInfo(0, SHOHAI_2, &batu);
+    SPR_SetSprInfo(0, SHOHAI_3, &sankaku);
 
     ii = 0;
     while (ii < plnum) {
@@ -974,17 +974,17 @@ int game_SprPlayerMatchCalc(GameInfo *game, int scr_cnt)
             }
 
             if (k == 0) {
-                SPR_SetSprInfo(0, 25, &updown);
+                SPR_SetSprInfo(0, T03_EVEN, &updown);
                 SPR_NormSpr(&updown, 255, 0, 545.0f, ii * 25 + 325);
             } else if (k > 0) {
-                SPR_SetSprInfo(0, 11, &updown);
+                SPR_SetSprInfo(0, T01_WIN, &updown);
                 SPR_NormSpr(&updown, 255, 0, 560.0f, ii * 25 + 325);
             } else {
-                SPR_SetSprInfo(0, 12, &updown);
+                SPR_SetSprInfo(0, T02_DWN, &updown);
                 SPR_NormSpr(&updown, 255, 0, 560.0f, ii * 25 + 325);
             }
             if (k) {
-                SPR_SetSprInfo(0, 22, &sp);
+                SPR_SetSprInfo(0, SU25, &sp);
                 sp.w = 16.0f;
                 game_SprDispFlushRightNumber(&sp, 255, 540.0f, ii * 25 + 323, 1.0f, 1.0f, 0.0f, abs(k), 0);
             }
@@ -1050,7 +1050,7 @@ void game_DrwRadar(GameInfo *game, int base_alpha)
     static int col = 0;
     int col2;
 
-    if (game->phase < 8 || game->phase > 16) {
+    if (game->phase < GAME_PHASE_BALL_IMAGE || game->phase > GAME_PHASE_PL_HOLE_IN_DEMO) {
         return;
     }
     if (!game->radar_spr.raster) {
@@ -1105,7 +1105,7 @@ void game_DrwRadar(GameInfo *game, int base_alpha)
     box4.p.y -= 2.0f;
     RWSortBoxFill(&box4);
     cmn_alpha = (int) MIN(255.0f, sinf(DEG2RAD(game->timer * 10 % 360)) * 128.0f + 128.0f);
-    if (ball->stat == 1 || ball->stat == 2) {
+    if (ball->stat == BALL_STAT_STROKE || ball->stat == BALL_STAT_DROPPED) {
         alpha = 255;
     } else {
         alpha = cmn_alpha;
@@ -1122,7 +1122,7 @@ void game_DrwRadar(GameInfo *game, int base_alpha)
     RWSortBoxFill(&box2);
     SET_COLOR(&box.col, 160, 160, 255, cmn_alpha);
     RWSortBoxFill(&box);
-    if (ball->attr == ATTR_GREEN) {
+    if (ball->attr == L_GREEN) {
         return;
     }
 

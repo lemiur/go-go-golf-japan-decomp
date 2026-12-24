@@ -29,7 +29,7 @@ void *malloc(size_t __size)
         printf("\n\n\n\n\n\n\n\n\n\n\n\n< < < < < < < < malloc error > > > > > > > > > > \n\n\n\n");
         MEM_DispInfo(-1, -1, 0, 1);
         printf("\n\n\n\n\n");
-        for (i = 0; i < 65; i++) {
+        for (i = 0; i < MAGSYS_MEMTYPE_NUM; i++) {
             MEM_DispInfo(i, -1, 0, 0);
         }
         printf("Mem Free = %x\n", MEM_GetFree());

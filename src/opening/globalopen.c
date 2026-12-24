@@ -236,7 +236,7 @@ OpeningTourData opTourData[12][5] = {
 RwInt32 opPadData = 0;    // the buttons of both pads that are down
 RwInt32 opPadTrg = 0;    // those just pressed
 
-RwInt32 opModeSw1 = 0;    // the screen, as in openingmain
+RwInt32 opModeSw1 = OPMODESW_GM;    // the screen, as in openingmain
 RwInt32 opModeSw2 = 0;    // the screen's step
 RwInt32 opModeSw3 = 0;
 RwInt32 opModeSw4 = 0;

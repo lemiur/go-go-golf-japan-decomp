@@ -108,10 +108,10 @@ void openingmain(void)
     optimer.hour = 0;
 
     switch (common.opJobMode) {
-    case 0:    // from the start: new data and the opening movie
+    case OPJOBMODE_FIRST:    // from the start: new data and the opening movie
         common.Option_Inf.Stereo_flag = 1;
         common.Option_Inf.Dualshock_flag = 0;
-        opModeSw1 = 9;
+        opModeSw1 = OPMODESW_MV;
 
         common.nYear = 2000;
         common.nMonth = 1;
@@ -119,12 +119,12 @@ void openingmain(void)
         PlayerDataInit();
         douhanbufpt = douhanbuf;
         break;
-    case 1:
-    case 2:
-        opModeSw1 = 10;
+    case OPJOBMODE_MACTH_RET:
+    case OPJOBMODE_STO_RET:
+        opModeSw1 = OPMODESW_TX;
         break;
-    case 3:    // back from a tour round
-        opModeSw1 = 4;
+    case OPJOBMODE_TOUR_RET:    // back from a tour round
+        opModeSw1 = OPMODESW_RS;
         break;
     }
 
@@ -157,37 +157,37 @@ void openingmain(void)
         ViewSkip = opPadData & 5;
 
         switch (opModeSw1) {
-        case 9:
+        case OPMODESW_MV:
             opgOpenMovie();
             break;
-        case 0:
+        case OPMODESW_GM:
             opgGameMode();
             break;
-        case 1:
+        case OPMODESW_LO:
             opgDataLoadMain();
             break;
-        case 2:
+        case OPMODESW_CS:
             opgCharSelect();
             break;
-        case 3:
+        case OPMODESW_DS:
             opgDataScreen();
             break;
-        case 4:
+        case OPMODESW_RS:
             opgRankingScreen();
             break;
-        case 5:
+        case OPMODESW_NS:
             opgNinzuSelect();
             break;
-        case 6:
+        case OPMODESW_CO:
             opgCourseSelect();
             break;
-        case 7:
+        case OPMODESW_GI:
             opgGameIntroduction();
             break;
-        case 8:
+        case OPMODESW_SV:
             opgDataSaveMain();
             break;
-        case 10:
+        case OPMODESW_TX:
             opgMasterRead();
             break;
         default:
@@ -223,20 +223,20 @@ void openingmain(void)
     MAGSYS_ReleaseMrgFile();
 
     switch (GameVGet()) {
-    case 0:
-        common.opJobMode = 3;
+    case GAMEV_TOUR:
+        common.opJobMode = OPJOBMODE_TOUR_RET;
         break;
-    case 1:
-        common.opJobMode = 1;
+    case GAMEV_MACTH:
+        common.opJobMode = OPJOBMODE_MACTH_RET;
         break;
-    case 2:
-        common.opJobMode = 2;
+    case GAMEV_STO:
+        common.opJobMode = OPJOBMODE_STO_RET;
         break;
-    case 4:
-        common.opJobMode = 0;
+    case GAMEV_PLAYDEMO:
+        common.opJobMode = OPJOBMODE_FIRST;
         break;
     default:
-        common.opJobMode = 0;
+        common.opJobMode = OPJOBMODE_FIRST;
         break;
     }
 }
@@ -257,7 +257,7 @@ u_char OpeningplaymainSkip(void)
 ================
 OpeningJyukuExpUp
 
-Raises the player's skill (jyuku) with one kind of ball: 0 straight, 1 draw, 2 fade, 3 high, 4 low. The higher it is, the
+Raises the player's skill (jyuku) with one kind of ball, BALL_... The higher it is, the
 less it rises; one time in ten it rises by 3 in any case. JyukuExpUpSw tells whether it rose
 ================
 */
@@ -272,19 +272,19 @@ void OpeningJyukuExpUp(u_char tama)
     pno = opPlayerNoGet();
 
     switch (tama) {
-    case 0:
+    case BL_STRAIGHT:
         pt = &common.Player[pno].Straight;
         break;
-    case 1:
+    case BL_DRAW:
         pt = &common.Player[pno].Draw;
         break;
-    case 2:
+    case BL_FADE:
         pt = &common.Player[pno].Fade;
         break;
-    case 3:
+    case BL_HIGH:
         pt = &common.Player[pno].High;
         break;
-    case 4:
+    case BL_LOW:
         pt = &common.Player[pno].Low;
         break;
     }

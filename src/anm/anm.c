@@ -275,7 +275,7 @@ static RpAnimClumpSequence *anm_SequenceListCreateCallBack(RpAnimClumpSequence *
             RwChar *s;
 
             len = rwstrlen(name) + 1;
-            mt = MEM_SetType2(MEM_TYPE_ANM);
+            mt = MEM_SetType2(MAGSYS_MEMTYPE_ANM);
             s = RwMalloc(len);
             MEM_SetType2(mt);
             rwstrcpy(s, name);

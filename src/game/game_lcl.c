@@ -2,8 +2,8 @@
 //
 // Bits of the pad's buttons: 0x10 triangle, 0x20 circle, 0x40 cross, 0x80 square, 0x1000 up, 0x2000 right, 0x4000 down,
 // 0x8000 left. The shot is on circle.
-// pd->Status is 1 when the player has finished the hole, pd->PlayerST 0 for the player, 1 for who plays along and 2 for a
-// computer player, and pd->Ope_Method 0 for the first pad, 1 for the second and 4 for the computer. Club 13 is the putter.
+// pd->PlayerST is 0 for the player, 1 for who plays along and 2 for a computer player. pd->Ope_Method is the pad, PRIM_ITEM_CON1 or
+// _CON2, or PRIM_ITEM_COM for the computer.
 
 // RULE-EXCEPTION: R25, the original called game_PlayShot without a prototype: game_ImpactGameRoutine passes the float as a
 // double. functions.h has a prototype, so the function gets another name while the headers are read
@@ -315,16 +315,16 @@ void game_InitWork(GameInfo *game)
     int n;    // unused in the original as well: the debug info lists it and the stack frame has room for it
     Plyr *plyr;
 
-    game->mrg_file_buf = MEM_Alloc(MEM_TYPE_MRGFILE, 0, 0x460000);
-    game->stx_file_buf = MEM_Alloc(MEM_TYPE_STX_FILE, 0, 1044000);
+    game->mrg_file_buf = MEM_Alloc(MAGSYS_MEMTYPE_MRGFILE, 0, 0x460000);
+    game->stx_file_buf = MEM_Alloc(MAGSYS_MEMTYPE_STX_FILE, 0, 1044000);
     SPR_SetCmpBuf((char *) game->mrg_file_buf + 1856000);
-    game->phase = 0;
+    game->phase = GAME_PHASE_INIT;
     game->next_phase = -1;
     game->timer = 0;
     game->stat = 0;
     game->timer = 0;
     game->disp = 0;
-    game->drw_init_stat = 0;
+    game->drw_init_stat = GAME_DRW_INIT_STAT_START;
     game->course = GLB_common->course;
     game->hole = 0;
 
@@ -334,8 +334,8 @@ void game_InitWork(GameInfo *game)
     SET_VECTOR(&game->morph_p, 0.0f, 10.0f, 0.0f);
 
     j = 0;
-    for (opeMethod = 0; opeMethod < 5; opeMethod++) {
-        for (i = 0; i < 7; i++) {
+    for (opeMethod = 0; opeMethod < PRIM_ITEM_MAX; opeMethod++) {
+        for (i = 0; i < GOLF_PLAYER_MAX; i++) {
             if (GLB_common->Player[i].PlayerST == 2) {
                 continue;
             }
@@ -347,9 +347,9 @@ void game_InitWork(GameInfo *game)
 
             plyr->pd = &GLB_common->Player[i];
 
-            plyr->pd->Status = 2;
+            plyr->pd->Status = PLYR_HOLE_EXIST;
             game->order[j] = j;
-            plyr->is_cpu = plyr->pd->Ope_Method == 4;
+            plyr->is_cpu = plyr->pd->Ope_Method == PRIM_ITEM_COM;
             plyr_CpuGolferSet(plyr);
             plyr->driver_first = 1;
             plyr->hole = 0;
@@ -379,15 +379,15 @@ Ends the demo when a button is pressed, any but L3 and R3
 */
 void game_PlayDemoEndCheck(GameInfo *game)
 {
-    if (GLB_common->gameMode != 4) {
+    if (GLB_common->gameMode != GAMEV_PLAYDEMO) {
         return;
     }
-    if (game->phase >= 6 && game->phase < 23) {
-        if (game->drw_init_stat == 8) {
+    if (game->phase >= GAME_PHASE_PL_MOUNT && game->phase < GAME_PHASE_TERM) {
+        if (game->drw_init_stat == GAME_DRW_INIT_STAT_END) {
             if (game->disp == 1) {
                 if (IPT_GetAllPadBtn(1) & 0xF9FF) {
-                    GSND_PlaySe(2013);
-                    game->next_phase = 23;
+                    GSND_PlaySe(SS_INPUT);
+                    game->next_phase = GAME_PHASE_TERM;
                 }
             }
         }
@@ -437,7 +437,7 @@ void game_GetRestartPos(GameInfo *game)
     float mul;
     Cls tmp_cls;
 
-    attr = ATTR_OB;
+    attr = L_OB;
 
     mul = 0.0f;
 
@@ -501,7 +501,7 @@ void game_GetRestartPos(GameInfo *game)
     restartPos2 = restartPos;
     count = 0;
     attr2 = attr;
-    while (attr2 != ATTR_FAIRWAY) {
+    while (attr2 != L_FAIRWAY) {
         restartPos2.x -= cosf(t0) * 2.0f;
         restartPos2.z -= sinf(t0) * 2.0f;
         restartPos2.y = CLS_GetPlayerHeight(&tmp_cls, &restartPos2, 0.0f);
@@ -511,7 +511,7 @@ void game_GetRestartPos(GameInfo *game)
         }
     }
 
-    if (attr2 == ATTR_FAIRWAY) {
+    if (attr2 == L_FAIRWAY) {
         restartPos = restartPos2;
     }
 
@@ -541,7 +541,7 @@ void game_HoleOutAll(GameInfo *game)
 
     game_NpcAllPlayerHoleOut(game, plyr->pd->PlayerHole);
 
-    if (GLB_common->gameMode == 1) {
+    if (GLB_common->gameMode == GAMEV_MATCH) {
         PLYR_MatchPointDataSet(plyr->pd->PlayerHole, &game->plyr_ary[0], &game->plyr_ary[1]);
     }
 
@@ -564,7 +564,7 @@ int game_BtnProc(GameInfo *game)
 
     plyr = game->cur_plyr;
 
-    if (plyr->spnt[plyr->spnt_slct].swing.club == CLUB_PUTTER && game->calg.alg_no != CALG_NO_PadControl) {
+    if (plyr->spnt[plyr->spnt_slct].swing.club == CLUB_PUTTER && game->calg.alg_no != CALG_PAD_CONTROL) {
         if (abs(IPT_menu_pad->ax2) + abs(IPT_menu_pad->ay2) > 100) {
             IPT_menu_pad->btn_e |= 0x20;
             game->analog_putting = 1;
@@ -671,13 +671,13 @@ void game_AdrsViewSelect(GameInfo *game)
     if ((IPT_menu_pad->btn_e & 0x1000) || (IPT_menu_pad->btn_e & 0x4000)) {
         if (IPT_menu_pad->btn_e & 0x4000) {
             if (--game->adrsViewSlct < 0) {
-                game->adrsViewSlct = 0;
+                game->adrsViewSlct = GAME_ADRSVIEW_LONG;
             } else {
                 GSND_PlaySe(SS_POPUP_IN);
             }
         } else {
-            if (++game->adrsViewSlct >= 3) {
-                game->adrsViewSlct = 2;
+            if (++game->adrsViewSlct >= GAME_ADRSVIEW_MAX) {
+                game->adrsViewSlct = GAME_ADRSVIEW_SHTPOINT;
             } else {
                 GSND_PlaySe(SS_POPUP_IN);
             }
@@ -705,19 +705,19 @@ char game_SetCurrentPlayer(GameInfo *game)
     }
 
     for (i = 0; i < game->player_num; i++) {
-        if (game->plyr_ary[game->order[i]].pd->Status != 1 && game->plyr_ary[game->order[i]].pl_count == 0) {
+        if (game->plyr_ary[game->order[i]].pd->Status != PLYR_HOLE_OUT && game->plyr_ary[game->order[i]].pl_count == 0) {
             return game->order[i];
         }
     }
 
-    while (game->plyr_ary[cur].pd->Status == 1) {
+    while (game->plyr_ary[cur].pd->Status == PLYR_HOLE_OUT) {
         cur++;
     }
 
     for (i = cur + 1; i < game->player_num; i++) {
         if (game->plyr_ary[i].remain > game->plyr_ary[cur].remain
-                || (game->plyr_ary[cur].ball.attr == ATTR_GREEN && game->plyr_ary[i].ball.attr != ATTR_GREEN)) {
-            if (game->plyr_ary[i].pd->Status != 1) {
+                || (game->plyr_ary[cur].ball.attr == L_GREEN && game->plyr_ary[i].ball.attr != L_GREEN)) {
+            if (game->plyr_ary[i].pd->Status != PLYR_HOLE_OUT) {
                 cur = i;
             }
         }
@@ -737,7 +737,7 @@ int game_EverybodyHoleOut(GameInfo *game)
 
     sum = 0;
     for (i = 0; i < game->player_num; i++) {
-        if (game->plyr_ary[i].pd->Status == 1) {
+        if (game->plyr_ary[i].pd->Status == PLYR_HOLE_OUT) {
             sum++;
         }
     }
@@ -917,12 +917,12 @@ int game_GetDispClub(GameInfo *game)
 {
     int club;
 
-    if (game->phase == 3 && game->img_phase == 2) {
+    if (game->phase == GAME_PHASE_DRW_INIT && game->img_phase == GAME_IMAGESHOT_STOP) {
         club = game->cur_plyr->spnt[game->cur_plyr->spnt_slct].swing.club;
     } else {
         club = game->cur_plyr->swing.club;
     }
-    if (club < 0 || club >= 14) {
+    if (club < 0 || club >= CLUB_MAX) {
         printf("Error in [game_GetDispClub]   club:%d  phase:%d\n", club, game->phase);
         club = CLUB_WOOD_1;
     }
@@ -1034,7 +1034,7 @@ void game_SetPlayOff(GameInfo *game)
 {
     printf(" GoToPlayOff!!!!!!!!!!!!!!!!!!!!!!!!!\n");
     game->hole = 17;
-    game->next_phase = 1;
+    game->next_phase = GAME_PHASE_COURSE_DATA_INIT;
 }
 
 /*
@@ -1089,9 +1089,9 @@ void game_SetNowPad(Plyr *plyr)
 {
     static Ipt cpuIpt;
 
-    if (plyr->pd->Ope_Method == 0) {
+    if (plyr->pd->Ope_Method == PRIM_ITEM_CON1) {
         IPT_menu_pad = &IPT_pad[0];
-    } else if (plyr->pd->Ope_Method == 1) {
+    } else if (plyr->pd->Ope_Method == PRIM_ITEM_CON2) {
         IPT_menu_pad = &IPT_pad[1];
     } else {
         memset(&cpuIpt, 0, sizeof(cpuIpt));
@@ -1108,11 +1108,11 @@ Ground from which the ball has to be moved
 */
 BOOL game_IsUnplayableGround(int attr)
 {
-    if (attr == ATTR_OB || attr == ATTR_ETCOB
-            || attr == ATTR_PONDS || attr == ATTR_PONDB
-            || attr == ATTR_WOOD || attr == ATTR_WOOD3D
-            || attr == ATTR_WATER || attr == ATTR_SEA
-            || attr == ATTR_FALL || attr == ATTR_ROCK) {
+    if (attr == L_OB || attr == L_ETCOB
+            || attr == L_PONDS || attr == L_PONDB
+            || attr == L_WOOD || attr == L_WOOD3D
+            || attr == L_WATER || attr == L_SEA
+            || attr == L_FALL || attr == L_ROCK) {
         return TRUE;
     } else {
         return FALSE;
@@ -1142,17 +1142,17 @@ Returns TRUE when a hole of a match is decided. A player who can't catch up any 
 */
 BOOL game_CheckMatchPlayHoleEnd(GameInfo *game)
 {
-    if (game->plyr_ary[0].pd->Status == 1 && game->plyr_ary[1].pd->Status == 1) {
+    if (game->plyr_ary[0].pd->Status == PLYR_HOLE_OUT && game->plyr_ary[1].pd->Status == PLYR_HOLE_OUT) {
         return TRUE;
     }
 
-    if (game->plyr_ary[0].pd->Status == 1 && game->plyr_ary[0].pl_count <= game->plyr_ary[1].pl_count) {
+    if (game->plyr_ary[0].pd->Status == PLYR_HOLE_OUT && game->plyr_ary[0].pl_count <= game->plyr_ary[1].pl_count) {
         game->plyr_ary[1].pl_count = game->plyr_ary[0].pl_count + 1;
         PLYR_HoleOut(&game->plyr_ary[1]);
         return TRUE;
     }
 
-    if (game->plyr_ary[1].pd->Status == 1 && game->plyr_ary[1].pl_count <= game->plyr_ary[0].pl_count) {
+    if (game->plyr_ary[1].pd->Status == PLYR_HOLE_OUT && game->plyr_ary[1].pl_count <= game->plyr_ary[0].pl_count) {
         game->plyr_ary[0].pl_count = game->plyr_ary[1].pl_count + 1;
         PLYR_HoleOut(&game->plyr_ary[0]);
         return TRUE;
@@ -1218,7 +1218,7 @@ void game_FreeShot(GameInfo *game)
             swing->club = CLUB_PUTTER;
         }
     } else if (IPT_dbg_pad->btn_e & 0x4000) {
-        if (++swing->club >= 14) {
+        if (++swing->club >= CLUB_MAX) {
             swing->club = CLUB_WOOD_1;
         }
     }
@@ -1233,11 +1233,11 @@ void game_FreeShot(GameInfo *game)
     }
     if (IPT_dbg_pad->btn_e & 0x8000) {
         if (--spnt->type < 0) {
-            spnt->type = SHOT_LO;
+            spnt->type = BALL_LOW;
         }
     } else if (IPT_dbg_pad->btn_e & 0x2000) {
-        if (++spnt->type >= 5) {
-            spnt->type = SHOT_ST;
+        if (++spnt->type >= BALL_TYPE_MAX) {
+            spnt->type = BALL_STRAIGHT;
         }
     }
     swing->frame_best = swing->frame_max;
@@ -1289,10 +1289,10 @@ Out of bounds, water, rock or a fall: a ball there is lost or has to be moved
 */
 BOOL game_IsSeriousHazzard(int attr)
 {
-    if (attr == ATTR_PONDS || attr == ATTR_PONDB
-            || attr == ATTR_OB || attr == ATTR_ETCOB
-            || attr == ATTR_SEA || attr == ATTR_WATER
-            || attr == ATTR_ROCK || attr == ATTR_FALL) {
+    if (attr == L_PONDS || attr == L_PONDB
+            || attr == L_OB || attr == L_ETCOB
+            || attr == L_SEA || attr == L_WATER
+            || attr == L_ROCK || attr == L_FALL) {
         return TRUE;
     }
     return FALSE;
@@ -1307,9 +1307,9 @@ Ground that makes a shot harder
 */
 BOOL game_IsHazzard(int attr)
 {
-    if (attr == ATTR_FAIRWAYEDGE || attr == ATTR_ROUGH || attr == ATTR_BUNKER
-            || attr == ATTR_TREE || attr == ATTR_ROAD || attr == ATTR_WOOD || attr == ATTR_WOOD3D
-            || attr == ATTR_DIPOT || attr == ATTR_FOREST || attr == ATTR_BRIDGE) {
+    if (attr == L_FAIRWAYEDGE || attr == L_ROUGH || attr == L_BUNKER
+            || attr == L_TREE || attr == L_ROAD || attr == L_WOOD || attr == L_WOOD3D
+            || attr == L_DIPOT || attr == L_FOREST || attr == L_BRIDGE) {
         return TRUE;
     }
     return FALSE;
@@ -1358,7 +1358,7 @@ BOOL game_CheckBallCanShotPos(GameInfo *game, MagVec *ball_p)
 ================
 game_IsBeforeWinning
 
-Does the player win if this putt goes in? In a match (gameMode 1) that depends on the lead and on both players' strokes
+Does the player win if this putt goes in? In a match that depends on the lead and on both players' strokes
 for the hole, otherwise on the scores of all players at the last hole.
 BUG: in a match the lead is always the first player's, also when the second one plays
 ================
@@ -1384,7 +1384,7 @@ int game_IsBeforeWinning(GameInfo *game)
     if (game->player_num == 1) {
         return 0;
     }
-    if (GLB_common->gameMode == 1) {
+    if (GLB_common->gameMode == GAMEV_MATCH) {
         if (game->cur_plyr->swing.club == CLUB_PUTTER) {
             opp = game->cur_plyr->no == 0;
             upDownTotal = 0;
@@ -1397,7 +1397,7 @@ int game_IsBeforeWinning(GameInfo *game)
             }
             my_cnt = game->cur_plyr->pl_count;
             opp_cnt = game->plyr_ary[opp].pl_count;
-            if (game->plyr_ary[opp].pd->Status == 1) {
+            if (game->plyr_ary[opp].pd->Status == PLYR_HOLE_OUT) {
                 opp_cnt--;
             }
             if (my_cnt > opp_cnt) {
@@ -1413,7 +1413,7 @@ int game_IsBeforeWinning(GameInfo *game)
 
             return 1;
         }
-    } else if (GLB_common->gameMode == 2 || GLB_common->gameMode == 0) {
+    } else if (GLB_common->gameMode == GAMEV_STO || GLB_common->gameMode == GAMEV_TOUR) {
         if (game->hole < 17) {
             return 0;
         }
@@ -1425,7 +1425,7 @@ int game_IsBeforeWinning(GameInfo *game)
                 break;
             }
             if (GLB_common->NpcPlayer[i].NowPlay == tour) {
-                s = game_NpcGetCurScore(i + 7);
+                s = game_NpcGetCurScore(i + GOLF_PLAYER_MAX);
                 if (s < top) {
                     top = s;
                 }
@@ -1433,7 +1433,7 @@ int game_IsBeforeWinning(GameInfo *game)
             }
         }
 
-        for (i = 0; i < 7; i++) {
+        for (i = 0; i < GOLF_PLAYER_MAX; i++) {
             if (j >= 10) {
                 break;
             }
@@ -1529,13 +1529,13 @@ void game_ImpactGameRoutine(GameInfo *game)
                 SND_PlaySoundParamDirect(2014, 127, 60);
                 SND_PlaySoundParamDirect(2015, 127, 60);
             } else if (tsk->work[0] == 1.0f || tsk->work[0] == 3.0f) {
-                GSND_PlaySeParam(2014, 111, 60);
+                GSND_PlaySeParam(SS_BAT1, 111, 60);
             } else {
-                GSND_PlaySeParam(2013, 96, 60);
+                GSND_PlaySeParam(SS_INPUT, 96, 60);
             }
 
             game_PlayShot(plyr->swing.club, plyr->swing.power);
-            GSND_PlayPlyrVoice(plyr, 2);
+            GSND_PlayPlyrVoice(plyr, GSND_VOICE_TIMING_IMPACT);
 
             if (game->impactTriggered) {
                 nowBallTime = plyr->ball.time;
@@ -1631,10 +1631,10 @@ int game_ChkGroundFairwayGreen(GameInfo *game)
     int *attr;
 
     attr = game->around_attr;
-    if (attr[0] != ATTR_FAIRWAY && attr[0] != ATTR_GREEN
-            && attr[1] != ATTR_FAIRWAY && attr[1] != ATTR_GREEN
-            && attr[2] != ATTR_FAIRWAY && attr[2] != ATTR_GREEN
-            && attr[3] != ATTR_FAIRWAY && attr[3] != ATTR_GREEN) {
+    if (attr[0] != L_FAIRWAY && attr[0] != L_GREEN
+            && attr[1] != L_FAIRWAY && attr[1] != L_GREEN
+            && attr[2] != L_FAIRWAY && attr[2] != L_GREEN
+            && attr[3] != L_FAIRWAY && attr[3] != L_GREEN) {
         return 0;
     } else {
         return 1;
@@ -1653,6 +1653,8 @@ void game_SetScoreBoardCam(GameInfo *game)
     UTL_SetDefaultFocus(&game->cam);
     game->calg.func = NULL;
 }
+
+enum { TEST_NUM = 5 };
 
 /*
 ================
@@ -1682,7 +1684,7 @@ int game_IsShotEnable(GameInfo *game, MagVec *bp)
     MagVec bp_e;
 
     CLS_GetPlayerHeight(&tmp_cls, bp, 5.0f);
-    if (tmp_cls.attr == ATTR_GREEN) {
+    if (tmp_cls.attr == L_GREEN) {
         return 1;
     }
     if (game_IsSeriousHazzard(tmp_cls.attr)) {
@@ -1694,7 +1696,7 @@ int game_IsShotEnable(GameInfo *game, MagVec *bp)
     tmp_swing.motion_type = 2;
     RwV3dSub(&v, &game->cup_p, bp);
     base_r = RAD2DEG(atan2f(-v.x, -v.z));
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < TEST_NUM; i++) {
         tmp_swing.ry = tmp_swing.theta = base_r + of_r[i];
         PLYR_GetGroundTheta(plyr, &tmp_swing, bp);
         pp = tmp_swing.plyr_pos;
@@ -1766,7 +1768,7 @@ void game_NoPenaUnPlayableMove(GameInfo *game)
         return;
     }
     if (game_IsSeriousHazzard(ball->attr)) {
-        ball->attr = ATTR_FAIRWAY;
+        ball->attr = L_FAIRWAY;
     }
     tmp_cls.tri = NULL;
     tmp_cls.layer = NULL;
@@ -1892,13 +1894,13 @@ float game_GetInputOfs60Fr(GameInfo *game, int type)
     }
 
     if (plyr->swing.frame <= bestTiming) {
-        if (plyr->pd->Ope_Method == 0) {
+        if (plyr->pd->Ope_Method == PRIM_ITEM_CON1) {
             if (IPT_pad_buf[0][1].btn_e & 0x20) {
                 inputTimingOfs = -0.5f;
             } else {
                 inputTimingOfs = 0.0f;
             }
-        } else if (plyr->pd->Ope_Method == 1) {
+        } else if (plyr->pd->Ope_Method == PRIM_ITEM_CON2) {
             if (IPT_pad_buf[1][1].btn_e & 0x20) {
                 inputTimingOfs = -0.5f;
             } else {
@@ -1912,13 +1914,13 @@ float game_GetInputOfs60Fr(GameInfo *game, int type)
             inputTimingOfs += 1.0;
         }
     } else {
-        if (plyr->pd->Ope_Method == 0) {
+        if (plyr->pd->Ope_Method == PRIM_ITEM_CON1) {
             if (IPT_pad_buf[0][1].btn_e & 0x20) {
                 inputTimingOfs = -1.0f;
             } else {
                 inputTimingOfs = -0.5f;
             }
-        } else if (plyr->pd->Ope_Method == 1) {
+        } else if (plyr->pd->Ope_Method == PRIM_ITEM_CON2) {
             if (IPT_pad_buf[1][1].btn_e & 0x20) {
                 inputTimingOfs = -1.0f;
             } else {
@@ -1951,11 +1953,11 @@ void game_AvoidBallSamePos(GameInfo *game)
         if (game->cur_plyr->no == game->plyr_ary[loop].no) {
             continue;
         }
-        if (game->cur_plyr->swing.ball.stop_attr == ATTR_GREEN
-                || game->cur_plyr->swing.ball.stop_attr == ATTR_CUP
+        if (game->cur_plyr->swing.ball.stop_attr == L_GREEN
+                || game->cur_plyr->swing.ball.stop_attr == L_CUP
                 || game_IsSeriousHazzard(game->cur_plyr->swing.ball.stop_attr)
-                || game->plyr_ary[loop].ball.stop_attr == ATTR_GREEN
-                || game->plyr_ary[loop].ball.stop_attr == ATTR_CUP
+                || game->plyr_ary[loop].ball.stop_attr == L_GREEN
+                || game->plyr_ary[loop].ball.stop_attr == L_CUP
                 || game_IsSeriousHazzard(game->plyr_ary[loop].ball.stop_attr)) {
             continue;
         }

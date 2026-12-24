@@ -91,7 +91,7 @@ Tsk *game_VibSetTsk(int port, int idx)
     Tsk *tsk;
 
     game_VibDelTsk();
-    tsk = TSK_Set(0, game_VibTsk);
+    tsk = TSK_Set(TSK_TYPE_NORMAL, game_VibTsk);
     tsk->ptr = game_vib_tbl[idx];
     tsk->work[2] = port;
     return tsk;
@@ -122,11 +122,11 @@ static void game_VibTsk(Tsk *tsk)
     int i;
     int *p;
 
-    if (tsk->stat == -1 || tsk->stat == -2) {
+    if (tsk->stat == TSK_STAT_TERM || tsk->stat == TSK_STAT_EXIT) {
         IPT_SetAct((int) tsk->work[2], 0, 0);
         TSK_DelSelf(tsk);
         return;
-    } else if (tsk->stat == 0) {
+    } else if (tsk->stat == TSK_STAT_INIT) {
         if (!IPT_SetVibMode((int) tsk->work[2])) {
             TSK_DelSelf(tsk);
             return;
@@ -142,13 +142,13 @@ static void game_VibTsk(Tsk *tsk)
             IPT_SetAct((int) tsk->work[2], pow_s, pow_l);
             i++;
             if (p[i * 2] == -1) {
-                tsk->stat = -2;
+                tsk->stat = TSK_STAT_EXIT;
             } else if (p[i * 2] < 0) {
                 i = 1;    // any other negative number: from the second pair again. No table has one
             }
             tsk->work[1] = i;
         } else {
-            tsk->stat = -2;
+            tsk->stat = TSK_STAT_EXIT;
         }
     }
 }

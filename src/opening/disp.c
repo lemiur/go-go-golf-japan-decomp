@@ -55,7 +55,7 @@ void MovieToRaster(void)
 {
     int voidx;
 
-    if (movie->status >= 2 && movie->status < 5) {
+    if (movie->status >= MOVIE_PLAYING && movie->status < MOVIE_END) {
         voidx = voBufGetTag(&movie->voBuf);
         if (voidx >= 0) {
             loadImage(voidx);

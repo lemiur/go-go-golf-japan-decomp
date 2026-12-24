@@ -7,7 +7,7 @@
 // The ball's radius is 0.021 and the cup's 0.075, so a ball less than 0.075f - 0.021f from the middle is clear of the rim.
 // The pin is hit from 0.0335 on. guess: 0.0125 for the pin and 0.021 for the ball.
 //
-// The kinds of ground are ATTR_... in library.h. 99 is none: the ball is in the air.
+// The kinds of ground are L_... L_SKY is none: the ball is in the air.
 
 #include "common.h"
 
@@ -80,19 +80,19 @@ void ball_CalcReflect(Ball *ball, Cls *hit)
     };
 
     attr = BALL_GetAttr(hit);
-    if (attr == ATTR_FLAG || attr == ATTR_PIN) {
+    if (attr == L_FLAG || attr == L_PIN) {
         return;
     }
-    if (attr == ATTR_OB || attr == ATTR_ETCOB || attr == ATTR_PONDB) {
+    if (attr == L_OB || attr == L_ETCOB || attr == L_PONDB) {
         SET_VECTOR(&ball->velocity, 0.0f, 0.0f, 0.0f);
         return;
     }
 
-    if (attr == ATTR_WOOD3D && ball_IsHitAttrCanThrow(ball, attr)) {
+    if (attr == L_WOOD3D && ball_IsHitAttrCanThrow(ball, attr)) {
         return;
     }
 
-    if (attr == ATTR_WOOD) {    // through the leaves, a little slower
+    if (attr == L_WOOD) {    // through the leaves, a little slower
         RwV3dScale(&ball->velocity, &ball->velocity, ReflectTblV[13] * -1.0f);
         return;
     }
@@ -117,7 +117,7 @@ void ball_CalcReflect(Ball *ball, Cls *hit)
     UTL_Transform(&mtx, &v, &ball->velocity);
     vk = ReflectTblV[attr];
     if (UTL_GetSizeVector(&ball->velocity) < 9.8f / 30.0f / 30.0f * 2.0f && v.y < 9.8f / 30.0f / 30.0f
-            && (hit->attr == ATTR_GREEN || nv->y > 0.95f)) {
+            && (hit->attr == L_GREEN || nv->y > 0.95f)) {
         vk *= 0.1f;
     }
     v.y *= -vk;
@@ -195,10 +195,10 @@ Returns 1 for WOOD, which the ball flies through. The test for WOOD3D near the p
 */
 BOOL ball_IsHitAttrCanThrow(Ball *ball, int attr)
 {
-    if (attr == ATTR_WOOD) {
+    if (attr == L_WOOD) {
         return 1;
     } else {
-        if (attr == ATTR_WOOD3D && UTL_GetDistanceXZ(&ball->shot_p, &ball->p) < 30.0f
+        if (attr == L_WOOD3D && UTL_GetDistanceXZ(&ball->shot_p, &ball->p) < 30.0f
                 && UTL_GetSizeVectorXZ(&ball->velocity) > 0.4f) {
             return 0;
         } else {
@@ -280,7 +280,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
     int no_reflect;
     int bound;
 
-    if (ball->stat == 3 || ball->stat == 0) {
+    if (ball->stat == BALL_STAT_STOP || ball->stat == BALL_STAT_OTHERS) {
         return;
     }
 
@@ -289,7 +289,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
     ball->pre_hit = ball->hit;
     ball->pre_attr = ball->attr;
     ball->pre_bound_cnt = ball->bound_cnt;
-    ball->attr = 99;
+    ball->attr = L_SKY;
     pre_v = ball->velocity;
     cup_bottom = 0;
 
@@ -306,7 +306,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
             ball->velocity.y += -9.8f / 30.0f / 30.0f;
             ball_SetRsSynchroV(ball);
             ball->rs *= 0.5f;
-            ball->attr = ATTR_CUP;
+            ball->attr = L_CUP;
             SET_VECTOR(&ball->hit.Normal, 0.0f, 1.0f, 0.0f);
             cup_bottom = 1;
         }
@@ -358,7 +358,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
                 ball_CalcReflect(ball, &ball->hit);
             } else {
                 ball->p = ball->hit.APos;
-                if (ball->attr != ATTR_WOOD3D && ball->attr != ATTR_WOOD && ball->hit.Normal.y > 0.0f) {    // not a tree
+                if (ball->attr != L_WOOD3D && ball->attr != L_WOOD && ball->hit.Normal.y > 0.0f) {    // not a tree
                     v2 = v3 = ball->p;
                     v2.y += fabsf(ball->velocity.y) + 0.5f;
                     v3.y += -0.5f;
@@ -379,21 +379,21 @@ void BALL_Move(Ball *ball, int rising_no_cls)
                 f = RwV3dDotProduct(&ball->hit.Normal, &ball->velocity);
                 // a hard fall into a level BUNKER or ROUGH: the ball is stuck
                 if (ball->hit.Normal.y > 0.95f
-                        && ((ball->attr == ATTR_BUNKER && f < -0.4f) || (ball->attr == ATTR_ROUGH && f < -1.5f))) {
+                        && ((ball->attr == L_BUNKER && f < -0.4f) || (ball->attr == L_ROUGH && f < -1.5f))) {
                     ball->buried = 1;
-                    ball->stat = 3;
+                    ball->stat = BALL_STAT_STOP;
                 } else {
                     ball->buried = 0;
                 }
 
-                if (ball->attr == ATTR_PONDB || ball->attr == ATTR_OB || ball->attr == ATTR_ETCOB) {
+                if (ball->attr == L_PONDB || ball->attr == L_OB || ball->attr == L_ETCOB) {
                     if (ball_dbg_disp) {
                         printf("／／／ＯＢ停止\n");    // stop, out of bounds
                     }
-                    ball->stat = 3;
+                    ball->stat = BALL_STAT_STOP;
                 } else {
-                    if (ball->stat == 1) {
-                        ball->stat = 2;
+                    if (ball->stat == BALL_STAT_STROKE) {
+                        ball->stat = BALL_STAT_DROPPED;
                     }
                     f = UTL_GetSizeVector(&ball->velocity);
                     if (no_reflect == 0) {
@@ -455,19 +455,19 @@ void BALL_Move(Ball *ball, int rising_no_cls)
     // the cup)
     if (ball->time > 30 * 15) {
         stop_flag = 1;
-    } else if (ball->attr != 99 && ball->attr != ATTR_PIN && fabsf(ball->velocity.y) < 9.8f / 30.0f / 30.0f * 2.0f
+    } else if (ball->attr != L_SKY && ball->attr != L_PIN && fabsf(ball->velocity.y) < 9.8f / 30.0f / 30.0f * 2.0f
             && ball->rs < 180.0f) {
         if (s < 0.03f / 30.0f * 0.3f || (s < 0.03f / 30.0f && d > 0.106f)) {
             if (d < 0.075f && ball->p.y < ball->target.y - 0.021f) {
                 ball_CupReflect(ball);
             }
-            if (ball->hit.Normal.y <= 0.95f || (ball->attr == ATTR_CUP && ball->hit.Normal.y <= 0.6f)) {
+            if (ball->hit.Normal.y <= 0.95f || (ball->attr == L_CUP && ball->hit.Normal.y <= 0.6f)) {
                 ball->stop_judge_timer++;
             } else {
                 ball->stop_judge_timer = 0;
             }
             if (ball->stop_judge_timer == 0 || ball->stop_judge_timer > 30 * 5
-                    || (ball->stop_judge_timer > 30 && ball->hit.attr == ATTR_CUP)) {
+                    || (ball->stop_judge_timer > 30 && ball->hit.attr == L_CUP)) {
                 stop_flag = 1;
             }
         } else {
@@ -484,7 +484,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
         if (ball_dbg_disp) {
             printf("／／／停止\n");    // stop
         }
-        if (ball->attr == 99 || ball->attr == ATTR_PIN) {
+        if (ball->attr == L_SKY || ball->attr == L_PIN) {
             p = ball->p;
             p.y -= 1.0f;
             ball->p.y += 0.1f;
@@ -497,7 +497,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
             }
             ball->attr = ball->hit.attr;
         }
-        ball->stat = 3;
+        ball->stat = BALL_STAT_STOP;
     }
 
     if (ball->p.y < -1.0f) {
@@ -511,7 +511,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
         }
     }
 
-    if (ball->stat == 3) {
+    if (ball->stat == BALL_STAT_STOP) {
         BALL_Stop(ball);
     } else {
         v = v2 = ball->velocity;
@@ -528,7 +528,7 @@ void BALL_Move(Ball *ball, int rising_no_cls)
             printf("速度(%4d)：(%8.5f %8.5f %8.5f) → (%8.5f %8.5f %8.5f) rs=%8.5f attr(%d)\n", ball->time, v.x,
                     v.y, v.z, ball->velocity.x, ball->velocity.y, ball->velocity.z, ball->rs, ball->attr);
         }
-        if (ball->attr != 99 && ball->attr != ATTR_GREEN && ball->attr != ATTR_GREENEDGE && ball->velocity.y < 0.0f
+        if (ball->attr != L_SKY && ball->attr != L_GREEN && ball->attr != L_GREENEDGE && ball->velocity.y < 0.0f
                 && ball->rs < 360.0f) {
             // the speed of a slow ball hardly changes for more than 15 frames: less gravity, or more on steep ground
             ball->sc_pre_pre_spd = ball->sc_pre_spd;
@@ -576,31 +576,31 @@ void ball_CalcVel(Ball *ball)
     MagVec v2;    // unused as well
 
     SET_VECTOR(&gravity, 0.0f, -9.8f / 30.0f / 30.0f, 0.0f);
-    if (ball->attr != 99 && ball->attr != ATTR_PIN && ball->attr != ATTR_WOOD && ball->attr != ATTR_WOOD3D
+    if (ball->attr != L_SKY && ball->attr != L_PIN && ball->attr != L_WOOD && ball->attr != L_WOOD3D
             && ball->hit.Normal.y >= 0.8) {
         gravity.y *= 0.3f;
     }
     gravity.y *= ball->same_spd_k;
 
     switch (ball->stat) {
-    case 0:
+    case BALL_STAT_OTHERS:
         break;
-    case 1:
-    case 2:
+    case BALL_STAT_STROKE:
+    case BALL_STAT_DROPPED:
         ball->no_grav = 0;
-        if (ball->attr == 99 || ball->attr == ATTR_PIN) {
+        if (ball->attr == L_SKY || ball->attr == L_PIN) {
             ball_ClcAirResist(&ball->velocity);
             ball_CalcSpinPower(ball);
 
             RwV3dAdd(&ball->velocity, &ball->velocity, &gravity);
         } else {
             ball->rs *= 0.97f;
-            ball->rs -= (ball->attr == ATTR_GREEN && ball->bound_cnt < 120) ? 2.5f : 15.0f;
+            ball->rs -= (ball->attr == L_GREEN && ball->bound_cnt < 120) ? 2.5f : 15.0f;
             ball->rs = MAX(0.0f, ball->rs);
             k = 0.0f;
             if (ball->hit.Normal.y > 0.95f) {
                 // the longer the ball rolls, the more it is pressed to the ground, and the less it rolls
-                if (ball->bound_cnt > 60 && ball->attr != ATTR_CUP) {
+                if (ball->bound_cnt > 60 && ball->attr != L_CUP) {
                     k = MIN(100.0f, ball->bound_cnt - 30.0f);
                 }
                 RwV3dScale(&v, &ball->hit.Normal, k * (-9.8f / 30.0f / 30.0f));
@@ -792,7 +792,7 @@ int ball_CupReflect(Ball *ball)
         }
 
         ball_SetRsSynchroV(ball);
-        ball->attr = ATTR_PIN;
+        ball->attr = L_PIN;
         ball->pin_cls_cnt++;
         if (ball_dbg_disp) {
             printf("ピンはね\n");    // bounce off the pin
@@ -830,14 +830,14 @@ int ball_CupReflect(Ball *ball)
                 f = 0.075f - d;
                 if (f > 0.021f || ball->pp.y < ball->target.y - 0.021f) {
                     SET_VECTOR(&v_in, 0.0f, -9.8f / 30.0f / 30.0f, 0.0f);
-                    if (ball->pre_attr != 99) {
+                    if (ball->pre_attr != L_SKY) {
                         v_in.y *= 0.5f;
                     }
                     if (ball->pin_exist && d < 0.0335f) {
                         UTL_ResizeVector(&v2, &v0, 0.0335f - d);
                         RwV3dSub(&ball->p, &ball->p, &v2);
                         printf("ピン話\n");    // guess: "hanashi", off the pin, with the wrong character
-                        ball->attr = ATTR_PIN;
+                        ball->attr = L_PIN;
                     } else if (f <= 0.021f) {
                         UTL_ResizeVector(&v2, &v0, 0.021f - f);
                         RwV3dAdd(&ball->p, &ball->p, &v2);
@@ -855,7 +855,7 @@ int ball_CupReflect(Ball *ball)
                     SET_VECTOR(&v2, 0.0f, -9.8f / 30.0f / 30.0f * 0.2f, 0.0f);
                     UTL_Transform(&mtx, &v_in, &v2);
 
-                    ball->attr = ATTR_GREEN;
+                    ball->attr = L_GREEN;
                     if (ball_dbg_disp) {
                         printf("寄り\n");    // nearer
                     }
@@ -864,7 +864,7 @@ int ball_CupReflect(Ball *ball)
                 RwMatrixRotate(&mtx, &axis, -3.0f, rwCOMBINEPRECONCAT);
                 UTL_ResizeVector(&v2, &v, 9.8f / 30.0f / 30.0f);
                 UTL_Transform(&mtx, &v_in, &v2);
-                ball->attr = ATTR_GREEN;
+                ball->attr = L_GREEN;
                 if (ball_dbg_disp) {
                     printf("エッジ寄り\n");    // nearer, at the edge
                 }
@@ -880,7 +880,7 @@ int ball_CupReflect(Ball *ball)
                 if (w <= 1.0f) {
                     w *= spd_parallel / (0.075f * 2.0f * 3.1415927f);
                     UTL_ResizeVector(&v_out, &v_cross, w * 0.2f);
-                    ball->attr = ATTR_GREEN;
+                    ball->attr = L_GREEN;
                     if (ball_dbg_disp) {
                         printf("遠心力\n");    // centrifugal force
                     }
@@ -897,11 +897,11 @@ int ball_CupReflect(Ball *ball)
                     if (UTL_GetSizeVectorXZ(&ball->velocity) < 0.001f) {
                         ball->velocity.x = ball->velocity.z = 0.0f;
                     }
-                    ball->attr = 99;
+                    ball->attr = L_SKY;
                     if (ball_dbg_disp) {
                         printf("くっつけ\n");    // stuck to it
                     }
-                    if (ball->attr == 99) {
+                    if (ball->attr == L_SKY) {
                         ball->velocity.y -= 9.8f / 30.0f / 30.0f;
                     }
                     ball->rs *= 0.1f;
@@ -927,7 +927,7 @@ int ball_CupReflect(Ball *ball)
                             cy = CLS_GetPlayerHeight(&tmp_cls, &p, 1.0f);
                             if (cy + 0.021f > p.y) {
                                 p.y = cy + 0.021f;
-                                ball->attr = ATTR_GREEN;
+                                ball->attr = L_GREEN;
                                 sky_time = 0.0f;
                             } else if (k > 0.0f) {
                                 // the rim behind the ball may still hold it, 30 degrees below its middle or level with it
@@ -936,7 +936,7 @@ int ball_CupReflect(Ball *ball)
                                 cy = CLS_GetPlayerHeight(&tmp_cls, &p2, 1.0f) - sinf(DEG2RAD(30.0f)) * 0.021f;
                                 if (cy + 0.021f > p2.y) {
                                     p.y += cy + 0.021f - p2.y;
-                                    ball->attr = ATTR_GREEN;
+                                    ball->attr = L_GREEN;
                                     sky_time = 0.0f;
                                 } else {
                                     UTL_ResizeVector(&p2, &bv, cosf(DEG2RAD(0.0f)) * 0.021f);
@@ -944,7 +944,7 @@ int ball_CupReflect(Ball *ball)
                                     cy = CLS_GetPlayerHeight(&tmp_cls, &p2, 1.0f) - sinf(DEG2RAD(0.0f)) * 0.021f;
                                     if (cy + 0.021f > p2.y) {
                                         p.y += cy + 0.021f - p2.y;
-                                        ball->attr = ATTR_GREEN;
+                                        ball->attr = L_GREEN;
                                         sky_time = 0.0f;
                                     } else {
                                         sky_time += 1.0f;
@@ -961,7 +961,7 @@ int ball_CupReflect(Ball *ball)
                                 RwV3dAdd(&v2, &v2, &ball->target);
                                 f = UTL_GetDistance(&p, &v2);
                                 if (f <= 0.021f) {
-                                    ball->attr = ATTR_CUP;
+                                    ball->attr = L_CUP;
                                     break;
                                 }
                             }
@@ -1002,7 +1002,7 @@ int ball_CupReflect(Ball *ball)
                                     v_out2.x *= 0.5f;
                                     v_out2.y *= 2.0f;
                                     v_out2.z *= 0.5f;
-                                    ball->attr = ATTR_CUP;
+                                    ball->attr = L_CUP;
                                     if (ball_dbg_disp) {
                                         // huchi: the rim. The second one: bounce
                                         printf("huchi_k = %6.4f   v2=(%f %f %f) cross=(%f %f %f) v=(%f %f %f)\n",
@@ -1049,7 +1049,7 @@ ball_CountTime
 */
 void ball_CountTime(Ball *ball)
 {
-    if (ball->stat == 1 || ball->stat == 2) {
+    if (ball->stat == BALL_STAT_STROKE || ball->stat == BALL_STAT_DROPPED) {
         ball->time++;
     }
 }
@@ -1074,7 +1074,7 @@ void BALL_Rotate(Ball *ball, float k)
     MagMtx mtx;
     float r;
 
-    if (ball->stat != 1 && ball->stat != 2) {
+    if (ball->stat != BALL_STAT_STROKE && ball->stat != BALL_STAT_DROPPED) {
         return;
     }
     UTL_InitMatrix(&mtx);

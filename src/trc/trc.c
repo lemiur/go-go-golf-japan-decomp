@@ -119,10 +119,10 @@ MagVec *TRC_PlayBall(int idx, int frame, Ball *dst, Ball *src)
         dst->velocity = trc->velocity;
 
         dst->time = frame;
-        dst->stat = dst->bound_cnt == 0 ? 1 : 2;
+        dst->stat = dst->bound_cnt == 0 ? BALL_STAT_STROKE : BALL_STAT_DROPPED;
         if (frame == 0) {
             dst->pp = dst->p;
-            dst->pre_attr = ATTR_TEE;
+            dst->pre_attr = L_TEE;
         } else {
             dst->pp = (trc - 1)->p;
             dst->pre_attr = (trc - 1)->attr;
@@ -161,14 +161,14 @@ void TRC_InitMdul(void *buf)
             // nothing under this test in the release. The game uses the buffer behind this size for other things
         }
     } else {
-        MEM_SetType(MEM_TYPE_TRC);
+        MEM_SetType(MAGSYS_MEMTYPE_TRC);
         for (i = 0; i < 5; i++) {
             trc_pos_data[i] = MEM_Alloc(-1, -1, 1500 * 16);
         }
         for (i = 0; i < 1; i++) {
             trc_ball_data[i] = MEM_Alloc(-1, -1, 1500 * sizeof(TrcBallData));
         }
-        MEM_SetType(MEM_TYPE_NONE);
+        MEM_SetType(MAGSYS_MEMTYPE_NONE);
     }
 }
 

@@ -193,6 +193,8 @@ void MemCardInitHeader(sceMcIconSys *icon)
     bzero(icon->Reserve3, sizeof(icon->Reserve3));
 }
 
+enum { MC_INITFAILED = -101, MC_INITFAILED_MCSERV = -120, MC_INITFAILED_MCMAN = -121 };
+
 /*
 ================
 MemCardSystemInit
@@ -210,13 +212,13 @@ void MemCardSystemInit(void)
 
         ret = sceMcInit();
         switch (ret) {
-        case -101:
+        case MC_INITFAILED:
             _MCerror("MCinit Failed.\n");
             break;
-        case -120:
+        case MC_INITFAILED_MCSERV:
             _MCerror("MCinit InvalidVersion mcserv.irx.\n");
             break;
-        case -121:
+        case MC_INITFAILED_MCMAN:
             _MCerror("MCinit InvalidVersion mcman.irx.\n");
             break;
         default:
@@ -239,26 +241,25 @@ void MemCardSystemEnd(void)
 ================
 MemCardSystemSeq
 
-Does one step of the work with the card, and waits until it is done. seq is the number of the step in mcsl.c, where seqname has the
-names:
+Does one step of the work with the card, and waits until it is done. seq is the step, FOCUS_...:
 
-3   is there a card
-4   is it a PS2 memory card, and is it formatted
-5   is the game's folder there
-6   are the files in it that it should have
-7   read all save files for the panels, and add a panel for a new one
-8   does the chosen save file exist
-9   read all save files for the panels again
-29  format the card
-30  save
-31  load
-32  make the folder and its files
-38  is there a PS2 memory card in one of the slots
-41  can the game be saved on a card in one of the slots
-44  was a card changed, or one of the first PlayStation put in
+CHECK_INCARD        is there a card
+CHECK_SLOT          is it a PS2 memory card, and is it formatted
+CHECK_DIR           is the game's folder there
+CHECK_ICON          are the files in it that it should have
+CHECK_FILE          read all save files for the panels, and add a panel for a new one
+CHECK_FILE_EXIST    does the chosen save file exist
+CHECK_END_SAVE      read all save files for the panels again
+IN_FORMAT           format the card
+IN_SAVE             save
+IN_LOAD             load
+IN_MAKENEWDATA      make the folder and its files
+CHECK_NOCARD_BOOT   is there a PS2 memory card in one of the slots
+CHECK_NOSPACE_BOOT  can the game be saved on a card in one of the slots
+CHECK_CARDCHANGE    was a card changed, or one of the first PlayStation put in
 
-Returns 0 for yes or success, but 1 for yes in step 44. Otherwise
-1   it failed, or the data is damaged; for 41: no room
+Returns 0 for yes or success, but 1 for yes in FOCUS_CHECK_CARDCHANGE. Otherwise
+1   it failed, or the data is damaged; for FOCUS_CHECK_NOSPACE_BOOT: no room
 2   not a PS2 memory card
 3   no card, or an error of the card
 4   not formatted
@@ -297,19 +298,19 @@ int MemCardSystemSeq(int seq)
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
 
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
             ret = MemCardGetType();
             switch (ret) {
-            case 1:
-            case 2:
-            case 3:
-                return 2;
-            case 0:
-                return 3;
+            case MEMCARD_TYPE_PS1:
+            case MEMCARD_TYPE_PS2:
+            case MEMCARD_TYPE_POCKET:
+                return MSG_BAD_CARD;
+            case MEMCARD_TYPE_NONE:
+                return MSG_NO_CARD;
             }
-            return 2;
+            return MSG_BAD_CARD;
         } else if (lw->result == 0) {
             // nothing under this test in the release
         } else if (lw->result == -1) {
@@ -322,13 +323,13 @@ int MemCardSystemSeq(int seq)
 
         ret = MemCardGetType();
         switch (ret) {
-        case 2:
+        case MEMCARD_TYPE_PS2:
             if (lw->format == 0) {
-                return 4;
+                return MSG_NO_FORMAT;
             }
-            return 0;
+            return MSG_OK;
         default:
-            return 2;
+            return MSG_BAD_CARD;
         }
         break;
     case FOCUS_CHECK_DIR:
@@ -349,11 +350,11 @@ int MemCardSystemSeq(int seq)
                 lw->errcnt++;
             } while (_MCerrcheck(ret) && lw->errcnt < 20);
             if (lw->errcnt == 20) {
-                return 13;
+                return MSG_ERR_SYNC;
             }
             _MCprint_dirinfo();
             if (lw->result < -9) {
-                return 3;
+                return MSG_NO_CARD;
             }
             lw->entry = lw->result;
 
@@ -364,9 +365,9 @@ int MemCardSystemSeq(int seq)
         }
 
         if (lw->newdata >= 0) {
-            return 7;
+            return MSG_DIR_EXIST;
         } else {
-            return 5;
+            return MSG_NO_DIR;
         }
         break;
     case FOCUS_CHECK_ICON:
@@ -388,11 +389,11 @@ int MemCardSystemSeq(int seq)
                 lw->errcnt++;
             } while (_MCerrcheck(ret) && lw->errcnt < 20);
             if (lw->errcnt == 20) {
-                return 13;
+                return MSG_ERR_SYNC;
             }
             _MCprint_dirinfo();
             if (lw->result < -9) {
-                return 3;
+                return MSG_NO_CARD;
             }
             lw->entry = lw->result;
             lw->newdata = MemCardIsFileExist("icon.sys");
@@ -402,12 +403,12 @@ int MemCardSystemSeq(int seq)
         }
 
         if (lw->newdata == -1) {
-            return 6;
+            return MSG_NO_ICON;
         }
 
         lw->newdata = MemCardCompareFileSize(lw->newdata, sizeof(lw->icon));
         if (lw->newdata == -1) {
-            return 6;
+            return MSG_NO_ICON;
         }
 
         for (i = 0; i < 3; i++) {
@@ -430,11 +431,11 @@ int MemCardSystemSeq(int seq)
                     _MCprintinfoEx();
                 } while (_MCerrcheck(ret) && lw->errcnt < 20);
                 if (lw->errcnt == 20) {
-                    return 13;
+                    return MSG_ERR_SYNC;
                 }
                 _MCprint_dirinfo();
                 if (lw->result < -9) {
-                    return 3;
+                    return MSG_NO_CARD;
                 }
                 lw->newdata = MemCardIsFileExist(MCiconname[i]);
                 if (lw->result <= 16 || lw->newdata >= 0) {
@@ -443,7 +444,7 @@ int MemCardSystemSeq(int seq)
             }
 
             if (lw->newdata == -1) {
-                return 6;
+                return MSG_NO_ICON;
             }
 
             {
@@ -451,7 +452,7 @@ int MemCardSystemSeq(int seq)
 
                 lw->newdata = MemCardCompareFileSize(lw->newdata, MCiconsize[i]);
                 if (lw->newdata == -1) {
-                    return 6;
+                    return MSG_NO_ICON;
                 }
             }
         }
@@ -474,11 +475,11 @@ int MemCardSystemSeq(int seq)
                 lw->errcnt++;
             } while (_MCerrcheck(ret) && lw->errcnt < 20);
             if (lw->errcnt == 20) {
-                return 13;
+                return MSG_ERR_SYNC;
             }
             _MCprint_dirinfo();
             if (lw->result < -9) {
-                return 3;
+                return MSG_NO_CARD;
             }
             lw->entry = lw->result;
             lw->newdata = MemCardIsFileExist("BISLPS-20037");
@@ -488,11 +489,11 @@ int MemCardSystemSeq(int seq)
         }
 
         if (lw->newdata == -1) {
-            return 6;
+            return MSG_NO_ICON;
         }
         lw->newdata = MemCardCompareFileSize(lw->newdata, 1);
         if (lw->newdata == -1) {
-            return 6;
+            return MSG_NO_ICON;
         }
 
         lw->result = 0;
@@ -507,7 +508,7 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
             _MCprint_dirinfo();
             if (lw->result < -9) {
-                return 3;
+                return MSG_NO_CARD;
             }
 
             sprintf(tmpstr, "%s%02d", "BISLPS-20037", 0);
@@ -520,10 +521,10 @@ int MemCardSystemSeq(int seq)
         }
 
         if (lw->newdata == -1) {
-            return 6;
+            return MSG_NO_ICON;
         }
 
-        return 8;
+        return MSG_ICON_EXIST;
     case FOCUS_IN_FORMAT:
         lw->errcnt = 0;
 
@@ -536,12 +537,12 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < 0) {
-            return 1;
+            return MSG_NG;
         }
-        return 0;
+        return MSG_OK;
     case FOCUS_IN_MAKENEWDATA:
         lw->errcnt = 0;
 
@@ -554,17 +555,17 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
 
         printf("【MC】空き容量＝[%d]クラスタ\n", lw->free);
         if (lw->free < 52) {
-            return 11;
+            return MSG_FILE_ENOUGHSPACE;
         }
         size = sizeof(lw->icon);
         size = (size + 1023) / 1024;
         if (size > lw->free) {
-            return 11;
+            return MSG_FILE_ENOUGHSPACE;
         }
 
         src = sceOpen("cdrom0:\\ICON1.ICO;1", 1);
@@ -579,7 +580,7 @@ int MemCardSystemSeq(int seq)
 
         tmpsize = (tmpsize + 1023) / 1024;
         if (tmpsize > lw->free) {
-            return 11;
+            return MSG_FILE_ENOUGHSPACE;
         }
 
         // the folder
@@ -596,10 +597,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         // icon.sys
@@ -618,10 +619,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->fd = lw->result;
@@ -637,10 +638,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->errcnt = 0;
@@ -654,10 +655,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         // the file with the name of the folder: one byte
@@ -676,10 +677,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->fd = lw->result;
@@ -689,7 +690,7 @@ int MemCardSystemSeq(int seq)
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->errcnt = 0;
@@ -703,10 +704,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         // the icon, in pieces of 1024 bytes
@@ -727,10 +728,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->fd = lw->result;
@@ -742,7 +743,7 @@ int MemCardSystemSeq(int seq)
             sceMcSync(0, &lw->cmd, &lw->result);
             _MCprintinfoEx();
             if (lw->result < -9) {
-                return 3;
+                return MSG_NO_CARD;
             }
         }
         sceClose(src);
@@ -750,7 +751,7 @@ int MemCardSystemSeq(int seq)
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         // save file 0, marked as empty by its version of 255
@@ -772,10 +773,10 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->fd = lw->result;
@@ -787,28 +788,28 @@ int MemCardSystemSeq(int seq)
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         sceMcFlush(lw->fd);
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         sceMcWrite(lw->fd, buffer, 28 * 1024 - sizeof(lw->mch));
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         sceMcFlush(lw->fd);
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         lw->errcnt = 0;
@@ -822,13 +823,13 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
-        return 0;
+        return MSG_OK;
         break;
     case FOCUS_CHECK_FILE:
         memset(lw->ent, 0, sizeof(lw->ent));
@@ -849,7 +850,7 @@ int MemCardSystemSeq(int seq)
                 _MCprintinfoEx();
                 _MCprint_dirinfo();
                 if (lw->result < -9) {
-                    return 3;
+                    return MSG_NO_CARD;
                 }
 
                 lw->newdata = MemCardIsFileExist(tmpstr);
@@ -881,12 +882,12 @@ int MemCardSystemSeq(int seq)
                 if (lw->dir[tmp].FileSizeByte == 28 * 1024) {
                     ret = MemCardSystemLoad(buffer, 28 * 1024 - sizeof(lw->mch));
                     switch (ret) {
-                    case 3:
-                        return 3;
-                    case 12:
+                    case MSG_NO_CARD:
+                        return MSG_NO_CARD;
+                    case MSG_BAD_HEADER:
                         lw->check_header[i] = 0;
                         break;
-                    case 1:
+                    case MSG_NG:
                         lw->check_header[i] = 0;
                         SetPanelField(lw->count++, NULL, NULL, 2);
                         break;
@@ -910,10 +911,10 @@ int MemCardSystemSeq(int seq)
 
         if (GetSaveLoadMode() == 1) {
             if (lw->count == 0) {
-                return 10;
+                return MSG_FILE_NOTEXIST;
             }
         }
-        return 0;
+        return MSG_OK;
         break;
     case FOCUS_CHECK_END_SAVE:
         lw->result = 0;
@@ -934,11 +935,11 @@ int MemCardSystemSeq(int seq)
                 _MCprintinfoEx();
             } while (_MCerrcheck(ret) && lw->errcnt < 20);
             if (lw->errcnt == 20) {
-                return 13;
+                return MSG_ERR_SYNC;
             }
             _MCprint_dirinfo();
             if (lw->result < -9) {
-                return 3;
+                return MSG_NO_CARD;
             }
             lw->entry = lw->result;
             lw->newdata = MemCardIsFileExist("icon.sys");
@@ -971,11 +972,11 @@ int MemCardSystemSeq(int seq)
                     _MCprintinfoEx();
                 } while (_MCerrcheck(ret) && lw->errcnt < 20);
                 if (lw->errcnt == 20) {
-                    return 13;
+                    return MSG_ERR_SYNC;
                 }
                 _MCprint_dirinfo();
                 if (lw->result < -9) {
-                    return 3;
+                    return MSG_NO_CARD;
                 }
 
                 lw->newdata = MemCardIsFileExist(tmpstr);
@@ -1007,12 +1008,12 @@ int MemCardSystemSeq(int seq)
                 if (lw->dir[tmp].FileSizeByte == 28 * 1024) {
                     ret = MemCardSystemLoad(buffer, 28 * 1024 - sizeof(lw->mch));
                     switch (ret) {
-                    case 3:
-                        return 3;
-                    case 12:
+                    case MSG_NO_CARD:
+                        return MSG_NO_CARD;
+                    case MSG_BAD_HEADER:
                         lw->check_header[i] = 0;
                         break;
-                    case 1:
+                    case MSG_NG:
                         lw->check_header[i] = 0;
                         SetPanelField(lw->count++, NULL, NULL, 2);
                         break;
@@ -1028,7 +1029,7 @@ int MemCardSystemSeq(int seq)
         }
         MemCardSetEntry(lw->count);
 
-        return 0;
+        return MSG_OK;
         break;
     case FOCUS_CHECK_FILE_EXIST:
         lw->sel = MemCardGetSelect();
@@ -1049,17 +1050,17 @@ int MemCardSystemSeq(int seq)
             _MCprintinfoEx();
         } while (_MCerrcheck(ret) && lw->errcnt < 20);
         if (lw->errcnt == 20) {
-            return 13;
+            return MSG_ERR_SYNC;
         }
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
 
         ret = MemCardIsFileExistEntry(tmpstr, lw->sel);
         if (ret >= 0) {
-            return 9;
+            return MSG_FILE_EXIST;
         } else {
-            return 10;
+            return MSG_FILE_NOTEXIST;
         }
         break;
     case FOCUS_IN_SAVE:
@@ -1071,7 +1072,7 @@ int MemCardSystemSeq(int seq)
     case FOCUS_IN_LOAD:
         lw->sel = MemCardGetSelectFile();
         ret = MemCardSystemLoad(buffer, 28 * 1024 - sizeof(lw->mch));
-        if (ret == 0) {
+        if (ret == MSG_OK) {
             memcpy(spec->address, buffer, spec->length);
         }
         return ret;
@@ -1079,9 +1080,9 @@ int MemCardSystemSeq(int seq)
         ret = sceMcGetInfo(lw->port, lw->slot, NULL, NULL, NULL);
         sceMcSync(0, &lw->cmd, &lw->result);
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
-        return 0;
+        return MSG_OK;
     case FOCUS_CHECK_CARDCHANGE:
         for (i = 0; i < 2; i++) {
             lw->port = i;
@@ -1096,44 +1097,44 @@ int MemCardSystemSeq(int seq)
             case 0:
                 ret = MemCardGetType();
                 switch (ret) {
-                case 1:
+                case MEMCARD_TYPE_PS1:
                     if (flag_ps1[i] == 0) {
                         flag_ps1[i] = 1;
-                        return 1;
+                        return MSG_NG;
                     }
                     break;
-                case 0:
+                case MEMCARD_TYPE_NONE:
                     flag_ps1[i] = 0;
                     // fall through
-                case 2:
-                case 3:
+                case MEMCARD_TYPE_PS2:
+                case MEMCARD_TYPE_POCKET:
                 }
                 break;
             case -2:
             case -1:
-                return 1;
+                return MSG_NG;
             default:
                 if (lw->result < -10) {
                     // nothing under this test in the release
                 }
                 ret = MemCardGetType();
                 switch (ret) {
-                case 1:
+                case MEMCARD_TYPE_PS1:
                     if (flag_ps1[i] == 0) {
                         flag_ps1[i] = 1;
-                        return 1;
+                        return MSG_NG;
                     }
                     break;
-                case 0:
+                case MEMCARD_TYPE_NONE:
                     flag_ps1[i] = 0;
                     // fall through
-                case 2:
-                case 3:
+                case MEMCARD_TYPE_PS2:
+                case MEMCARD_TYPE_POCKET:
                 }
             }
         }
 
-        return 0;
+        return MSG_OK;
     case FOCUS_CHECK_NOCARD_BOOT:
         for (i = 0; i < 2; i++) {
             lw->port = i;
@@ -1155,14 +1156,14 @@ int MemCardSystemSeq(int seq)
             case 0:
                 ret = MemCardGetType();
                 switch (ret) {
-                case 2:
-                    return 0;
+                case MEMCARD_TYPE_PS2:
+                    return MSG_OK;
                 }
                 break;
             }
         }
 
-        return 3;
+        return MSG_NO_CARD;
     case FOCUS_CHECK_NOSPACE_BOOT:
         f = 0;
         for (i = 0; i < 2; i++) {
@@ -1182,11 +1183,11 @@ int MemCardSystemSeq(int seq)
             }
             ret = MemCardGetType();
             switch (ret) {
-            case 2:
+            case MEMCARD_TYPE_PS2:
                 break;
-            case 0:
-            case 1:
-            case 3:
+            case MEMCARD_TYPE_NONE:
+            case MEMCARD_TYPE_PS1:
+            case MEMCARD_TYPE_POCKET:
             default:
                 continue;
             }
@@ -1194,10 +1195,10 @@ int MemCardSystemSeq(int seq)
             printf("MEMCARD FREE=%d\n", lw->free);
 
             if (lw->free >= 52) {
-                return 0;
+                return MSG_OK;
             }
             if (lw->format == 0) {
-                return 0;
+                return MSG_OK;
             }
             strcpy(lw->fname, "/");
             strcat(lw->fname, "BISLPS-20037");
@@ -1225,19 +1226,19 @@ int MemCardSystemSeq(int seq)
 
             lw->newdata = MemCardIsFileExist(tmpstr);
             if (lw->newdata >= 0) {
-                return 0;
+                return MSG_OK;
             }
 
             f++;
         }
         if (f) {
-            return 1;
+            return MSG_NG;
         } else {
-            return 3;
+            return MSG_NO_CARD;
         }
     }
 
-    return 1;
+    return MSG_NG;
 }
 
 /*
@@ -1288,10 +1289,10 @@ int MemCardSystemLoad(void *address, long length)
         _MCprintinfoEx();
     } while (_MCerrcheck(ret) && lw->errcnt < 20);
     if (lw->errcnt == 20) {
-        return 13;
+        return MSG_ERR_SYNC;
     }
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
     lw->fd = lw->result;
@@ -1300,7 +1301,7 @@ int MemCardSystemLoad(void *address, long length)
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
     if (lw->mch.version == 255) {
@@ -1308,9 +1309,9 @@ int MemCardSystemLoad(void *address, long length)
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
-        return 12;
+        return MSG_BAD_HEADER;
     }
 
     // the sum in the header makes all bytes together 0
@@ -1320,10 +1321,10 @@ int MemCardSystemLoad(void *address, long length)
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
     if (lw->result != length) {
-        return 1;
+        return MSG_NG;
     }
 
     sum = calc_sum(address, length) + sum;
@@ -1333,19 +1334,19 @@ int MemCardSystemLoad(void *address, long length)
         sceMcSync(0, &lw->cmd, &lw->result);
         _MCprintinfoEx();
         if (lw->result < -9) {
-            return 3;
+            return MSG_NO_CARD;
         }
-        return 1;
+        return MSG_NG;
     }
 
     sceMcClose(lw->fd);
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
-    return 0;
+    return MSG_OK;
 }
 
 /*
@@ -1385,7 +1386,7 @@ int MemCardSystemSave(void *address, long length)
         _MCprintinfoEx();
     } while (_MCerrcheck(ret) && lw->errcnt < 20);
     if (lw->errcnt == 20) {
-        return 13;
+        return MSG_ERR_SYNC;
     }
 
     if (lw->count == lw->sel) {
@@ -1394,7 +1395,7 @@ int MemCardSystemSave(void *address, long length)
             size = (length + sizeof(lw->mch) + 1023) / 1024;
 
             if (size > lw->free) {
-                return 11;
+                return MSG_FILE_ENOUGHSPACE;
             }
         }
     }
@@ -1403,7 +1404,7 @@ int MemCardSystemSave(void *address, long length)
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
     lw->fd = lw->result;
@@ -1422,11 +1423,11 @@ int MemCardSystemSave(void *address, long length)
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
     if (lw->result >= 0) {
         if (lw->result != size) {
-            return 1;
+            return MSG_NG;
         }
     }
     switch (lw->result) {
@@ -1434,14 +1435,14 @@ int MemCardSystemSave(void *address, long length)
     case -4:
     case -3:
     case -2:
-        return 1;
+        return MSG_NG;
     }
 
     sceMcFlush(lw->fd);
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
     size = length;
@@ -1449,11 +1450,11 @@ int MemCardSystemSave(void *address, long length)
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
     if (lw->result >= 0) {
         if (lw->result != size) {
-            return 1;
+            return MSG_NG;
         }
     }
     switch (lw->result) {
@@ -1461,14 +1462,14 @@ int MemCardSystemSave(void *address, long length)
     case -4:
     case -3:
     case -2:
-        return 1;
+        return MSG_NG;
     }
 
     sceMcFlush(lw->fd);
     sceMcSync(0, &lw->cmd, &lw->result);
     _MCprintinfoEx();
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
     lw->errcnt = 0;
@@ -1482,13 +1483,13 @@ int MemCardSystemSave(void *address, long length)
         _MCprintinfoEx();
     } while (_MCerrcheck(ret) && lw->errcnt < 20);
     if (lw->errcnt == 20) {
-        return 13;
+        return MSG_ERR_SYNC;
     }
     if (lw->result < -9) {
-        return 3;
+        return MSG_NO_CARD;
     }
 
-    return 0;
+    return MSG_OK;
 }
 
 /*
@@ -1570,6 +1571,8 @@ static void _MCerror(char *msg)
 {
 }
 
+enum { MC_OK };
+
 /*
 ================
 _MCerrcheck
@@ -1580,7 +1583,7 @@ For the result of a function of the card library: 0 if it started, otherwise n
 static int _MCerrcheck(int n)
 {
     switch (n) {
-    case 0:
+    case MC_OK:
         return 0;
     default:
         if (n > 0) {

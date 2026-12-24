@@ -206,7 +206,7 @@ RwBool MAGSYS_SetTexturePath(char *filename, char *subdir)
     RwChar tmp_fname[128];
     int i;
 
-    i = MEM_SetType2(MEM_TYPE_PATH);
+    i = MEM_SetType2(MAGSYS_MEMTYPE_PATH);
     if (subdir && filename) {
         tmpFileName = RwMalloc(strlen(filename) + strlen(subdir) + 2);
     } else if (filename) {
@@ -321,12 +321,12 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
     i_cnt = 0;
     f_cnt = 0;
 
-    mt = MEM_SetType2(MEM_TYPE_STX_HEAD);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_HEAD);
     RwStreamRead(stream, &header, 12);
     MEM_SetType2(mt);
     printf("stx size=%d, inc num=%d\n", header.size, header.img_num);
 
-    mt = MEM_SetType2(MEM_TYPE_STX_COMP);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_COMP);
     if (cmp_buf) {
         CompBuffer = (u_char *) cmp_buf + STX_WORK_SIZE;
     } else {
@@ -339,7 +339,7 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
         return;
     }
 
-    mt = MEM_SetType2(MEM_TYPE_STX_COMP2);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_COMP2);
     if (cmp_buf) {
         cmpbuffer = cmp_buf;
     } else {
@@ -357,7 +357,7 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
     printf("Expand start\n");
     counter = 0;
     while (counter < header.size) {
-        mt = MEM_SetType2(MEM_TYPE_STX_EXT);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_EXT);
         RwStreamRead(stream, cmpbuffer, STX_WORK_SIZE);
         MEM_SetType2(mt);
         j = 0;
@@ -382,7 +382,7 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
     BufferReadPointer = 0;
 
     while (1) {
-        mt = MEM_SetType2(MEM_TYPE_STX_ETC);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_ETC);
 
         BufferReadInt(&width);
         BufferReadInt(&height);
@@ -412,21 +412,21 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
         }
         MEM_SetType2(mt);
 
-        mt = MEM_SetType2(MEM_TYPE_STX_IMAGE1);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_IMAGE1);
         Image = RwImageCreate(width, height, depth);
         MEM_SetType2(mt);
-        mt = MEM_SetType2(MEM_TYPE_STX_IMAGE2);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_IMAGE2);
         RwImageAllocatePixels(Image);
         MEM_SetType2(mt);
-        mt = MEM_SetType2(MEM_TYPE_STX_IMAGE3);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_IMAGE3);
         stride = RwImageGetStride(Image);
         MEM_SetType2(mt);
 
-        mt = MEM_SetType2(MEM_TYPE_STX_PIXEL);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_PIXEL);
         BufferRead(RwImageGetPixels(Image), height * stride);
         MEM_SetType2(mt);
 
-        mt = MEM_SetType2(MEM_TYPE_STX_PAL);
+        mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_PAL);
         if (depth == 4 || depth == 8) {
             pal = (u_char *) RwImageGetPalette(Image);
             BufferRead(pal, 1024);
@@ -435,7 +435,7 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
         MEM_SetType2(mt);
 
         if (fnum < 0 || fnum == f_cnt) {
-            mt = MEM_SetType2(MEM_TYPE_STX_RASTER);
+            mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_RASTER);
             Image = RwImageFindRasterFormat(Image, rwRASTERTYPETEXTURE, &width, &height, &depth, &format);
 
             RasArray[i] = RwRasterCreate(width, height, depth, rwRASTERTYPETEXTURE);
@@ -448,7 +448,7 @@ void RasterReadFromSTX(char (*fname)[16], int fnum, RwRaster **RasArray, RwInt32
             if (!RasArray[i]) {
                 printf("\nRaster could not create.\n");
             }
-            mt = MEM_SetType2(MEM_TYPE_STX_RASTER_SET);
+            mt = MEM_SetType2(MAGSYS_MEMTYPE_STX_RASTER_SET);
             RasArray[i] = RwRasterSetFromImage(RasArray[i], Image);
             MEM_SetType2(mt);
             i++;

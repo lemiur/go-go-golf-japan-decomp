@@ -1,7 +1,7 @@
 // ball.c -- puts a ball on the ground and starts its flight. ball_mov.c moves it
 //
-// ball->stat is 0 before the shot, 1 in the air, 2 after the first bounce, 3 when the ball has stopped and 4 in the cup.
-// attr and its relatives are the kind of ground, ATTR_... in library.h.
+// ball->stat is BALL_STAT_OTHERS before the shot, _STROKE in the air, _DROPPED after the first bounce, _STOP when the ball has
+// stopped and _CUPIN in the cup. attr and its relatives are the kind of ground, L_...
 
 #include "common.h"
 
@@ -36,14 +36,14 @@ void BALL_InitOne(Ball *ball, int ball_type, MagVec *pos, MagVec *wind_vec)
     v3.y = -1.0f;
     CLS_HitCheck(&ball->hit, &v2, &v3);
     ball->p.y = ball->hit.APos.y;
-    ball->stat = 0;
+    ball->stat = BALL_STAT_OTHERS;
     SET_VECTOR(&ball->r, 0.0f, 0.0f, 0.0f);
     ball->no_grav = 0;
     BALL_ResetCalcParam(ball);
     ball->hit.tri = NULL;
     ball->stop_attr = ball->shot_attr = ball->attr = ball->hit.attr;
     ball->wind_vec = *wind_vec;
-    ball->pin_exist = ball->shot_attr != ATTR_GREEN;    // on the green the flag is taken out
+    ball->pin_exist = ball->shot_attr != L_GREEN;    // on the green the flag is taken out
     ball->pin_cls_cnt = 0;
     ball->gy = ball->p.y;
     ball->gy_nml = ball->hit.Normal;
@@ -116,7 +116,7 @@ void BALL_InitShot(Ball *ball, BallIpc *ipc)
     MagMtx mtx;
 
     ball->first_v = ipc->first_v;
-    ball->stat = 1;
+    ball->stat = BALL_STAT_STROKE;
     ball->shot_p = ball->p;
     ball->pp = ball->p;
     ball->velocity = ball->first_v;
@@ -128,7 +128,7 @@ void BALL_InitShot(Ball *ball, BallIpc *ipc)
     ball->rs = ipc->rs;
     CLS_GetPlayerHeight(&ball->hit, &ball->p, 1.0f);
     ball->attr = ball->shot_attr = ball->hit.attr;
-    ball->pin_exist = ball->shot_attr != ATTR_GREEN;
+    ball->pin_exist = ball->shot_attr != L_GREEN;
     UTL_InitMatrix(&mtx);
     UTL_TurnVMatrix(&mtx, &ball->first_v);
     UTL_Transform(&mtx, &ball->axis, &ipc->axis);

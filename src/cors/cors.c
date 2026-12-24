@@ -2,8 +2,8 @@
 //
 // A hole is one file, a .pak. After 16 bytes come chunks, each with its length in the first word of a header of 16 bytes:
 // the world, one that is skipped, a list of names with 4 bytes each, and a model for each name. These models are the
-// layers. The first letters of its name give a layer's kind of ground, attr: see cors_attr_name_tbl, and ATTR_... in
-// library.h. A layer of trees is followed by another chunk, the places where they stand.
+// layers. The first letters of its name give a layer's kind of ground, attr: see cors_attr_name_tbl, and L_... in
+// constants.h. A layer of trees is followed by another chunk, the places where they stand.
 //
 // The third letter of a tree's name is its type. 'z' and 'm' are added to the picture like light, 'z' only in every second
 // frame, and 'm' is fire. Those of cors_IsTeiboku are shrubs ("teiboku"). The layers of one type come one after the other:
@@ -28,43 +28,43 @@ static int hole_old = -1;
 static int cors_chkpoly_count = 0;    // the triangles of all layers together
 // the first letters of a layer's name, and its kind of ground. The first entry that fits counts
 static CorsAttrNameTbl cors_attr_name_tbl[] = {
-    { "faw", ATTR_FAIRWAY },
-    { "pnb", ATTR_PONDB },
-    { "lrh", ATTR_FAIRWAYEDGE },
-    { "hrh", ATTR_ROUGH },
-    { "pns", ATTR_PONDS },
-    { "waa", ATTR_WATERANM },
-    { "wat", ATTR_WATER },
-    { "for", ATTR_FOREST },
-    { "bnk", ATTR_BUNKER },
-    { "grn", ATTR_GREEN },
-    { "tin", ATTR_TEE },
-    { "ted", ATTR_TEE },
-    { "flg", ATTR_FLAG },
-    { "pin", ATTR_PIN },
-    { "pnn", ATTR_PIN },
-    { "pth", ATTR_ROAD },
-    { "wd", ATTR_WOOD },
-    { "w3", ATTR_WOOD3D },
-    { "cup", ATTR_CUP },
-    { "saa", ATTR_SEAANM },
-    { "sea", ATTR_SEA },
-    { "brg", ATTR_BRIDGE },
-    { "fal", ATTR_FALL },
-    { "roc", ATTR_ROCK },
-    { "bed", ATTR_ROUGH },
-    { "ged", ATTR_GREENEDGE },
-    { "cld", ATTR_CLOUD },
-    { "bg1", ATTR_BG1 },
-    { "bg2", ATTR_BG2 },
-    { "bg3", ATTR_BG3 },
+    { "faw", L_FAIRWAY },
+    { "pnb", L_PONDB },
+    { "lrh", L_FAIRWAYEDGE },
+    { "hrh", L_ROUGH },
+    { "pns", L_PONDS },
+    { "waa", L_WATERANM },
+    { "wat", L_WATER },
+    { "for", L_FOREST },
+    { "bnk", L_BUNKER },
+    { "grn", L_GREEN },
+    { "tin", L_TEE },
+    { "ted", L_TEE },
+    { "flg", L_FLAG },
+    { "pin", L_PIN },
+    { "pnn", L_PIN },
+    { "pth", L_ROAD },
+    { "wd", L_WOOD },
+    { "w3", L_WOOD3D },
+    { "cup", L_CUP },
+    { "saa", L_SEAANM },
+    { "sea", L_SEA },
+    { "brg", L_BRIDGE },
+    { "fal", L_FALL },
+    { "roc", L_ROCK },
+    { "bed", L_ROUGH },
+    { "ged", L_GREENEDGE },
+    { "cld", L_CLOUD },
+    { "bg1", L_BG1 },
+    { "bg2", L_BG2 },
+    { "bg3", L_BG3 },
     { "bg.", 29 },
-    { "stm", ATTR_STORM },
-    { "eth", ATTR_ETCHARD },
-    { "etn", ATTR_ETCNORM },
-    { "ets", ATTR_ETCSOFT },
-    { "eto", ATTR_ETCOB },
-    { "ob1", ATTR_OB },
+    { "stm", L_STORM },
+    { "eth", L_ETCHARD },
+    { "etn", L_ETCNORM },
+    { "ets", L_ETCSOFT },
+    { "eto", L_ETCOB },
+    { "ob1", L_OB },
     { "sky", -1 },
     { "", -1 }
 };
@@ -124,7 +124,7 @@ void cors_DrwAnmAttrLayer(int attr, float add_time)
     LAYER_DATA *layer;
     int mt;
 
-    mt = MEM_SetType2(MEM_TYPE_CLOUD_DISP);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_CLOUD_DISP);
     UTL_InitMatrix(&mtx);
     UTL_WorldTranslate(&mtx);
     layer = cors_layerdata;
@@ -207,15 +207,15 @@ void CORS_DrwGreenFairway(void)
 
     LGT_DisableAll();
 
-    mt = MEM_SetType(MEM_TYPE_WORLD_RENDER);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_WORLD_RENDER);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDZERO);
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDDESTALPHA);
     RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *) FALSE);
     RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *) TRUE);
     RwRenderStateSet(rwRENDERSTATEZTESTENABLE, (void *) TRUE);
     cors_SetFog();
-    CORS_DrwAttrLayer(ATTR_GREEN);
-    CORS_DrwAttrLayer(ATTR_FAIRWAY);
+    CORS_DrwAttrLayer(L_GREEN);
+    CORS_DrwAttrLayer(L_FAIRWAY);
     MEM_SetType(mt);
 }
 
@@ -232,7 +232,7 @@ void CORS_Drw(void)
 
     LGT_DisableAll();
 
-    mt = MEM_SetType(MEM_TYPE_WORLD_RENDER);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_WORLD_RENDER);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDZERO);
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDDESTALPHA);
     RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *) FALSE);
@@ -245,12 +245,12 @@ void CORS_Drw(void)
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDSRCALPHA);
     mt = MEM_SetType(mt);
     if (cors_pin_draw_sw) {
-        CORS_DrwAttrLayer(ATTR_PIN);
+        CORS_DrwAttrLayer(L_PIN);
     }
-    CORS_DrwAttrLayer(ATTR_ETCHARD);
-    CORS_DrwAttrLayer(ATTR_ETCNORM);
-    CORS_DrwAttrLayer(ATTR_ETCSOFT);
-    CORS_DrwAttrLayer(ATTR_ETCOB);
+    CORS_DrwAttrLayer(L_ETCHARD);
+    CORS_DrwAttrLayer(L_ETCNORM);
+    CORS_DrwAttrLayer(L_ETCSOFT);
+    CORS_DrwAttrLayer(L_ETCOB);
 
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDONE);
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDONE);
@@ -258,18 +258,18 @@ void CORS_Drw(void)
 
     // with thunder, BG1 only flashes up now and then
     if (!cors_thunder_sw || RND_Generate(0) % 30 == 17) {
-        CORS_DrwAttrLayer(ATTR_BG1);
+        CORS_DrwAttrLayer(L_BG1);
     }
 
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDONE);
 
-    cors_DrwAnmAttrLayer(ATTR_CLOUD, 0.01f);
+    cors_DrwAnmAttrLayer(L_CLOUD, 0.01f);
 
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDINVSRCALPHA);
 
-    CORS_DrwAttrLayer(ATTR_BG2);
-    CORS_DrwAttrLayer(ATTR_BG3);
+    CORS_DrwAttrLayer(L_BG2);
+    CORS_DrwAttrLayer(L_BG3);
 
     RwRenderStateSet(rwRENDERSTATEZTESTENABLE, (void *) TRUE);
     cors_SetFog();
@@ -277,14 +277,14 @@ void CORS_Drw(void)
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDONE);
     RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *) FALSE);
 
-    cors_DrwAnmAttrLayer(ATTR_WATERANM, 0.01f);
-    cors_DrwAnmAttrLayer(ATTR_SEAANM, 0.01f);
+    cors_DrwAnmAttrLayer(L_WATERANM, 0.01f);
+    cors_DrwAnmAttrLayer(L_SEAANM, 0.01f);
 
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDINVSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *) TRUE);
-    CORS_DrwAttrLayer(ATTR_WATER);
+    CORS_DrwAttrLayer(L_WATER);
 
-    CORS_DrwAttrLayer(ATTR_SEA);
+    CORS_DrwAttrLayer(L_SEA);
 
     RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *) FALSE);
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDSRCALPHA);
@@ -301,7 +301,7 @@ void CORS_DrwSandStorm(void)
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDINVSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *) FALSE);
-    cors_DrwAnmAttrLayer(ATTR_STORM, 0.01f);
+    cors_DrwAnmAttrLayer(L_STORM, 0.01f);
 }
 
 /*
@@ -321,7 +321,7 @@ void CORS_DrwAttrLayer(int attr)
     LAYER_DATA *layer;
     int mt;
 
-    mt = MEM_SetType(MEM_TYPE_WORLD_RENDER);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_WORLD_RENDER);
     UTL_InitMatrix(&mtx);
     UTL_WorldTranslate(&mtx);
     layer = cors_layerdata;
@@ -364,7 +364,7 @@ void CORS_DrwDff(int skip_attr)
     UTL_InitMatrix(&mtx);
     UTL_WorldTranslate(&mtx);
     for (layer = cors_layerdata; layer->attr >= 0; layer++) {
-        if (layer->attr != ATTR_WOOD3D) {
+        if (layer->attr != L_WOOD3D) {
             if (layer->attr == skip_attr) {
                 continue;
             }
@@ -429,7 +429,7 @@ void CORS_DrwTree(int is_fire)
         blink_timer ^= 1;
     }
 
-    mt = MEM_SetType(MEM_TYPE_TREE_DISP);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_TREE_DISP);
     cors_SetFog();
     cam = CAM_GetCurrent();
     worg = RpWorldGetOrigin(RwCameraGetWorld(cam->rw_cam));
@@ -439,7 +439,7 @@ void CORS_DrwTree(int is_fire)
     time = 0;
     cors_tree_drw_cnt = 0;
     for (i = 0; i < cors_layernum;) {
-        if (layer->attr != ATTR_WOOD3D) {
+        if (layer->attr != L_WOOD3D) {
             layer++;
             i++;
             continue;
@@ -761,7 +761,7 @@ static void cors_RndTree(int layer_num)
     MagMtx *mtx;    // unused as well
     RwFrame *frame;    // unused as well
 
-    mt = MEM_SetType(MEM_TYPE_TREE_CLONE);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_TREE_CLONE);
     for (i = 0; i < 8; i++) {
         for (j = 0; j < 256; j++) {
             cors_tree_rnd_tbl[i][j] = -1;
@@ -774,7 +774,7 @@ static void cors_RndTree(int layer_num)
     cnt = 0;
     for (i = 0; i < layer_num;) {
         layer = &cors_layerdata[i];
-        if (layer->attr != ATTR_WOOD3D) {
+        if (layer->attr != L_WOOD3D) {
             i++;
             continue;
         }
@@ -784,7 +784,7 @@ static void cors_RndTree(int layer_num)
         while (cors_layerdata[i + kind_num].type == type) {
             cors_layerdata[i + kind_num].kind = kind_num;
 
-            mt = MEM_SetType2(MEM_TYPE_TREE_ANIM);
+            mt = MEM_SetType2(MAGSYS_MEMTYPE_TREE_ANIM);
             clump = cors_layerdata[i + kind_num].clump;
             if (!ANM_ClumpForAllFramesAddSequences(clump)) {
                 // nothing under this test in the release
@@ -1082,6 +1082,8 @@ int cors_CheckSquareTriangle(MagVec *start, MagVec *len, MagVec *tp0, MagVec *tp
     return 1;
 }
 
+enum { BUF_FIRST_SIZE = 557056 };
+
 /*
 ================
 cors_ReadCheckTriangleData
@@ -1122,7 +1124,7 @@ static void cors_ReadCheckTriangleData(int layer_idx)
     rptri = RpGeometryGetTriangles(geo);
     tri_num = RpGeometryGetNumTriangles(geo);
 
-    mt = MEM_SetType(MEM_TYPE_CORS_CLS);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_CORS_CLS);
     MEM_SetType(mt);
     cors_chktri[layer_idx] = cors_chktri_buf;
     pcnt = 0;
@@ -1387,7 +1389,7 @@ static RpWorld *cors_InitModel(char *filename, u_long128 *startaddr, int course,
             UTL_WaitVSync(1);
         }
 
-        MEM_FreeAll(-1, MEM_TYPE_CORS_BLOCK);
+        MEM_FreeAll(-1, MAGSYS_MEMTYPE_CORS_BLOCK);
         printf(" -------------  Destroy World....<End>  ---------------- \n");
     }
 
@@ -1425,7 +1427,7 @@ static RpWorld *cors_InitModel(char *filename, u_long128 *startaddr, int course,
     addr += *(u_int *) addr / 16 + 1;
 
     // the names
-    mt = MEM_SetType2(MEM_TYPE_CORS_PAK);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_CORS_PAK);
     moji = (char *) (addr + 1);
     addr += *(u_int *) addr / 16 + 1;
     count = 0;
@@ -1439,7 +1441,7 @@ static RpWorld *cors_InitModel(char *filename, u_long128 *startaddr, int course,
             break;
         }
         type = 0;
-        attr = ATTR_OB;
+        attr = L_OB;
 
         for (i = 0;; i++) {
             len = strlen(cors_attr_name_tbl[i].name);
@@ -1454,13 +1456,13 @@ static RpWorld *cors_InitModel(char *filename, u_long128 *startaddr, int course,
             }
         }
 
-        if (attr == ATTR_WOOD3D) {    // the trees
+        if (attr == L_WOOD3D) {    // the trees
             type = attr_char[2];
         }
         attr_array[count] = attr;
         type_array[count] = type;
-        if (attr == ATTR_BG1 || attr == ATTR_BG2 || attr == ATTR_BG3 || attr == ATTR_WATERANM || attr == ATTR_SEAANM
-                || attr == ATTR_STORM || attr == ATTR_ETCHARD || attr == ATTR_ETCNORM || attr == ATTR_ETCSOFT || attr == ATTR_ETCOB) {
+        if (attr == L_BG1 || attr == L_BG2 || attr == L_BG3 || attr == L_WATERANM || attr == L_SEAANM
+                || attr == L_STORM || attr == L_ETCHARD || attr == L_ETCNORM || attr == L_ETCSOFT || attr == L_ETCOB) {
             // nothing under this test in the release
         }
 
@@ -1492,7 +1494,7 @@ static RpWorld *cors_InitModel(char *filename, u_long128 *startaddr, int course,
 
             if (clump) {
                 AutoPick(clump);
-                if (attr == ATTR_CUP) {
+                if (attr == L_CUP) {
                     cors_SetCupPosition(&PickBox);
                 }
             } else {
@@ -1513,31 +1515,31 @@ static RpWorld *cors_InitModel(char *filename, u_long128 *startaddr, int course,
                 cors_layerdata[count].divb[0][0].triarry = NULL;
                 cors_layerdata[count].divb[0][0].num = 0;
             }
-            if (attr == ATTR_WOOD || attr == ATTR_WOOD3D) {
+            if (attr == L_WOOD || attr == L_WOOD3D) {
                 TEX_ChangeClump(clump, cors_tex_conv_tbl[course][hole]);
                 TEX_ReleaseVirtual();
 
                 addr += *(u_int *) addr / 16 + 1;
                 // the places of the trees
                 size = *(u_int *) addr;
-                cors_layerdata[count].RvxData = UTL_MemAlloc(-1, MEM_TYPE_RVX, size);
+                cors_layerdata[count].RvxData = UTL_MemAlloc(-1, MAGSYS_MEMTYPE_RVX, size);
                 memcpy(cors_layerdata[count].RvxData, addr + 1, size);
             } else {
                 // the model is only kept if it is drawn as a layer. guess: the others are in the world's picture
-                if (attr != ATTR_FAIRWAY && attr != ATTR_GREEN && attr != ATTR_PIN && attr != ATTR_BG1 && attr != ATTR_BG2
-                        && attr != ATTR_BG3 && attr != ATTR_CLOUD && attr != ATTR_WATER && attr != ATTR_WATERANM && attr != ATTR_SEA
-                        && attr != ATTR_SEAANM && attr != ATTR_STORM && attr != ATTR_ETCHARD && attr != ATTR_ETCNORM
-                        && attr != ATTR_ETCSOFT && attr != ATTR_ETCOB) {
+                if (attr != L_FAIRWAY && attr != L_GREEN && attr != L_PIN && attr != L_BG1 && attr != L_BG2
+                        && attr != L_BG3 && attr != L_CLOUD && attr != L_WATER && attr != L_WATERANM && attr != L_SEA
+                        && attr != L_SEAANM && attr != L_STORM && attr != L_ETCHARD && attr != L_ETCNORM
+                        && attr != L_ETCSOFT && attr != L_ETCOB) {
                     RpClumpDestroy(clump);
                     cors_layerdata[count].clump = NULL;
                 } else {
-                    if (attr == ATTR_FAIRWAY || attr == ATTR_GREEN || attr == ATTR_WATERANM || attr == ATTR_STORM
-                            || attr == ATTR_ETCHARD || attr == ATTR_ETCNORM || attr == ATTR_ETCSOFT || attr == ATTR_ETCOB) {
+                    if (attr == L_FAIRWAY || attr == L_GREEN || attr == L_WATERANM || attr == L_STORM
+                            || attr == L_ETCHARD || attr == L_ETCNORM || attr == L_ETCSOFT || attr == L_ETCOB) {
                         TEX_ChangeClump(clump, cors_tex_conv_tbl[course][hole]);
                         TEX_ReleaseVirtual();
                     }
 
-                    if (attr == ATTR_CLOUD || attr == ATTR_WATERANM || attr == ATTR_SEAANM || attr == ATTR_STORM) {
+                    if (attr == L_CLOUD || attr == L_WATERANM || attr == L_SEAANM || attr == L_STORM) {
                         if (!ANM_ClumpForAllFramesAddSequences(clump)) {
                             // nothing under this test in the release
                         } else if (!RpAnimClumpStartSequence(clump, "default", 1, 0, 0.0f)) {
@@ -1623,12 +1625,12 @@ RpWorld *CORS_DataChange(int courseNo, int holeNo, int mrg_flag, void *tmp_cls_b
     if (course_old == courseNo && hole_old == holeNo) {
         return NULL;
     }
-    mt = MEM_SetType(MEM_TYPE_CORS_DATA);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_CORS_DATA);
     if (!mrg_flag) {
-        cors_data_addr = UTL_MemAlloc(-1, MEM_TYPE_CORS_DATA, 0x258000);
+        cors_data_addr = UTL_MemAlloc(-1, MAGSYS_MEMTYPE_CORS_DATA, 0x258000);
     }
     if (hole_old != -1) {
-        MEM_FreeAll(-1, MEM_TYPE_RVX);
+        MEM_FreeAll(-1, MAGSYS_MEMTYPE_RVX);
     }
     course_old = courseNo;
     hole_old = holeNo;

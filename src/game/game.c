@@ -1,6 +1,6 @@
 // game.c -- the game as a machine with 25 phases: GAME_Exec calls the function of the current one in every frame
 //
-// A phase asks for the next one in next_phase, by its number:
+// A phase asks for the next one in next_phase, by its number (GAME_PHASE_... has the same names):
 //   at the start of the game:  0 Init
 //   for each hole:             1 CourseDataInit, 2 DrwLoading, 3 DrwInit, 4 HolePreview, 5 HoleStart
 //   for each shot:             6 PlMount, 7 PlInit, 8 BallImage, 9 BackSwingStart, 10 BackSwing, 11 DownSwing, 12 BallOut
@@ -9,8 +9,8 @@
 //   at the end:                22 Celebration, 23 Term, 24 Exit
 // game->stat is 0 in the first frame of a phase and its own after that; game->timer counts its frames, 30 a second.
 //
-// GLB_common->gameMode is 0 for a tour, 1 for match play, 2 for stroke play and 4 for the demo. A Tsk that has finished has a
-// stat of 0xFFFF, see game_tsk.c. In btn_e of a pad 0x20 is the circle and 0x40 the cross.
+// GLB_common->gameMode is GAMEV_... A Tsk that has finished has a stat of 0xFFFF, see game_tsk.c. In btn_e
+// of a pad 0x20 is the circle and 0x40 the cross.
 
 #include "common.h"
 
@@ -37,7 +37,7 @@ void game_PhaseInit(GameInfo *game)
 
     game_NpcPlayerCourseStart(game);
     game->cors_mrg_load = 0;
-    game->next_phase = 2;
+    game->next_phase = GAME_PHASE_DRW_LOADING;
 }
 
 /*
@@ -50,8 +50,8 @@ Starts on the next hole
 void game_PhaseCourseDataInit(GameInfo *game)
 {
     LGT_DestroyAll();
-    game->drw_init_stat = 5;
-    game->next_phase = 2;
+    game->drw_init_stat = GAME_DRW_INIT_STAT_CORS;
+    game->next_phase = GAME_PHASE_DRW_LOADING;
 }
 
 /*
@@ -66,22 +66,22 @@ void game_PhaseDrwLoading(GameInfo *game)
 {
     if (MEM_GetMaxFree() < 1024 * 1024) {
         printf("free=%d, max free=%d\n", MEM_GetFree(), MEM_GetMaxFree());
-        game->next_phase = 3;
+        game->next_phase = GAME_PHASE_DRW_INIT;
     }
     if (VAG_CheckPlaying()) {
         return;
     }
 
-    if (GLB_common->gameMode == 0 && game->hole == 0) {
+    if (GLB_common->gameMode == GAMEV_TOUR && game->hole == 0) {
         if (game->stat == 0) {
-            game->spr_tsk = TSK_Set(0, game_TskSprTourInfo);
+            game->spr_tsk = TSK_Set(TSK_TYPE_NORMAL, game_TskSprTourInfo);
             game->spr_tsk->ptr = game;
 
             game->stat = 1;
         }
         if (game->spr_tsk->stat == 0xFFFF) {
             TSK_FuncDel(game_TskSprTourInfo);
-            game->next_phase = 3;
+            game->next_phase = GAME_PHASE_DRW_INIT;
         }
     } else {
         if (game->stat == 0) {
@@ -97,7 +97,7 @@ void game_PhaseDrwLoading(GameInfo *game)
             game->stat = 1;
         } else if (game->stat == 1) {
             game->disp = 0;
-            game->next_phase = 3;
+            game->next_phase = GAME_PHASE_DRW_INIT;
         }
     }
 }
@@ -106,15 +106,15 @@ void game_PhaseDrwLoading(GameInfo *game)
 ================
 game_PhaseDrwInit
 
-drw_init_stat is 8 when all is loaded
+drw_init_stat is GAME_DRW_INIT_STAT_END when all is loaded
 ================
 */
 void game_PhaseDrwInit(GameInfo *game)
 {
     game_DrwInit(game);
 
-    if (game->drw_init_stat == 8) {
-        game->next_phase = 4;
+    if (game->drw_init_stat == GAME_DRW_INIT_STAT_END) {
+        game->next_phase = GAME_PHASE_HOLE_PREVIEW;
     }
 }
 
@@ -127,7 +127,7 @@ There is no preview
 */
 void game_PhaseHolePreview(GameInfo *game)
 {
-    game->next_phase = 5;
+    game->next_phase = GAME_PHASE_HOLE_START;
 }
 
 /*
@@ -145,7 +145,7 @@ void game_PhaseHoleStart(GameInfo *game)
     MagVec p;    // unused as well
     int attr;    // unused as well
 
-    if (game->drw_init_stat < 8) {
+    if (game->drw_init_stat < GAME_DRW_INIT_STAT_END) {
         return;
     }
 
@@ -184,7 +184,7 @@ void game_PhaseHoleStart(GameInfo *game)
         plyr->pl_count = 0;
         plyr->driver_first = 1;
         plyr->pd->Score[plyr->hole] = 0;
-        plyr->pd->Status = 0;
+        plyr->pd->Status = PLYR_HOLE_IN;
         plyr->p = plyr->ball.p;
         plyr->ballInPlay = 0;
     }
@@ -193,11 +193,11 @@ void game_PhaseHoleStart(GameInfo *game)
     game_SetOrder(game);
     game->cur_plyr = &game->plyr_ary[game->order[game->turn]];
     game_WindMake(game);
-    game->next_phase = 6;
+    game->next_phase = GAME_PHASE_PL_MOUNT;
     game->kusa_drw = 0;
     game->next_course = game->next_hole = -1;
     SPR_ClrRasterData();
-    game_ReadTexture(game, 2, -1);
+    game_ReadTexture(game, GAME_STX_GAME, -1);
 
     GSND_PlayBgm(game->course);
     GSND_JikkyoHoleStart(game->course, game->hole, game->par_cnt, game->wind_dir,
@@ -216,10 +216,10 @@ Whose turn it is. Match play goes on to the hole's end when the hole is decided
 */
 void game_PhasePlMount(GameInfo *game)
 {
-    if (GLB_common->gameMode == 1) {
+    if (GLB_common->gameMode == GAMEV_MATCH) {
         if (game_CheckMatchPlayHoleEnd(game)) {
             TSK_FuncExit(game_TskSprBallStop);
-            game->next_phase = 18;
+            game->next_phase = GAME_PHASE_MATCH_PLAY_HOLE_END;
             return;
         }
     }
@@ -232,8 +232,8 @@ void game_PhasePlMount(GameInfo *game)
     game->calg.wk_v0 = game->cup_p;
     game_SetNowPad(game->cur_plyr);
     game_ChkAroundAttr(game);
-    game->cur_plyr->drwBall.pin_exist = game->cur_plyr->ball.stop_attr != ATTR_GREEN;    // the pin is taken out for a putt
-    game->next_phase = 7;
+    game->cur_plyr->drwBall.pin_exist = game->cur_plyr->ball.stop_attr != L_GREEN;    // the pin is taken out for a putt
+    game->next_phase = GAME_PHASE_PL_INIT;
 }
 
 /*
@@ -253,7 +253,7 @@ void game_PhasePlInit(GameInfo *game)
     int i;
     static PlyrSpnt *spnt;
 
-    if (game->drw_init_stat < 8) {
+    if (game->drw_init_stat < GAME_DRW_INIT_STAT_END) {
         return;
     }
     plyr = game->cur_plyr;
@@ -269,7 +269,7 @@ void game_PhasePlInit(GameInfo *game)
         plyr->rand1shot[0] = RND_Generate(0) % 1000;
         plyr->rand1shot[1] = RND_Generate(0) % 1000;
         plyr->rand1shot[2] = RND_Generate(0) % 1000;
-        game->adrsViewSlct = 1;
+        game->adrsViewSlct = GAME_ADRSVIEW_NORMAL;
 
         plyr->ball.shot_p = plyr->ball.p;
         plyr->ball.gy = plyr->ball.p.y;
@@ -300,7 +300,7 @@ void game_PhasePlInit(GameInfo *game)
         SET_VECTOR(&game->tee_peg_drw_v, (RND_Generate(0) % 100 - 50) / 1000.0f,
                 (RND_Generate(0) % 20 + 100) / 1000.0f, (RND_Generate(0) % 10 + 50) / -1000.0f);
         game_NoPenaUnPlayableMove(game);
-        if (plyr->ball.shot_attr == ATTR_GREEN || plyr->ball.shot_attr == ATTR_GREENEDGE) {
+        if (plyr->ball.shot_attr == L_GREEN || plyr->ball.shot_attr == L_GREENEDGE) {
             game_PatMakePntList(game, 1);
         } else {
             game_ShtMakePntList(game, 1);
@@ -312,7 +312,7 @@ void game_PhasePlInit(GameInfo *game)
         game->stat = 1;
         break;
     case 1:
-        if (plyr->ball.shot_attr == ATTR_GREEN || plyr->ball.shot_attr == ATTR_GREENEDGE) {
+        if (plyr->ball.shot_attr == L_GREEN || plyr->ball.shot_attr == L_GREENEDGE) {
             if (!game_PatMakePntList(game, 0)) {
                 break;
             }
@@ -336,7 +336,7 @@ void game_PhasePlInit(GameInfo *game)
         }
         PLYR_SetPos(plyr);
 
-        if (plyr->swing.club == CLUB_PUTTER && plyr->ball.shot_attr == ATTR_GREEN) {
+        if (plyr->swing.club == CLUB_PUTTER && plyr->ball.shot_attr == L_GREEN) {
             GSND_JikkyoPatting(plyr);
         }
         game_DrwBoneUpdate(game, plyr, 1);
@@ -344,7 +344,7 @@ void game_PhasePlInit(GameInfo *game)
         game->trc_src = plyr->swing.ball;
         TSK_FuncExit(game_TskSprBallStop);
         GSND_PlaySe(SS_CAMERA);
-        game->next_phase = 8;
+        game->next_phase = GAME_PHASE_BALL_IMAGE;
         game_DrwInitShot(game);
         plyr->drwBall = plyr->ball;
 
@@ -376,17 +376,17 @@ void game_PhaseBallImage(GameInfo *game)
 
         game_TskSetSpr(game, game_TskSprPreShot);
 
-        if (GLB_common->Option_Inf.Dualshock_flag && GLB_common->gameMode != 4 && !game->cur_plyr->is_cpu) {
+        if (GLB_common->Option_Inf.Dualshock_flag && GLB_common->gameMode != GAMEV_PLAYDEMO && !game->cur_plyr->is_cpu) {
             vib = -1;    // the heartbeat: before the first shot, a putt that wins, or a putt for less than par
             if (game->hole == 0 && game->cur_plyr->pl_count == 0) {
-                vib = 5;
+                vib = GAME_VIB_FIRSTHEART;
             } else if (game_IsBeforeWinning(game)) {
-                vib = 4;
+                vib = GAME_VIB_HEART;
             } else if (game->cur_plyr->swing.club == CLUB_PUTTER && game->cur_plyr->pl_count < game->par_cnt - 1) {
-                vib = 6;
+                vib = GAME_VIB_BIRDIEHEART;
             }
             if (vib >= 0) {
-                game_VibSetTsk(game->cur_plyr->pd->Ope_Method == 1, vib);
+                game_VibSetTsk(game->cur_plyr->pd->Ope_Method == PRIM_ITEM_CON2, vib);
             }
         }
         game->stat = 1;
@@ -401,13 +401,13 @@ void game_PhaseBallImage(GameInfo *game)
             game->trc_src = game->cur_plyr->swing.ball;
         } else if (game->timer == 30) {
             TSK_FuncExit(game_TskSprPreShot);
-            game->next_phase = 9;
+            game->next_phase = GAME_PHASE_BACK_SWING_START;
         }
     } else {
         if (game_BtnProc(game)) {
-            GSND_PlayPlyrVoice(game->cur_plyr, 0);
+            GSND_PlayPlyrVoice(game->cur_plyr, GSND_VOICE_TIMING_BACKSWING);
             TSK_FuncExit(game_TskSprPreShot);
-            game->next_phase = 9;
+            game->next_phase = GAME_PHASE_BACK_SWING_START;
         } else {
             if (game_Select(game)) {
                 PLYR_SetPos(game->cur_plyr);
@@ -436,7 +436,7 @@ void game_PhaseBackSwingStart(GameInfo *game)
     if (game->stat == 0) {
         GSND_PlaySe(SS_POPUP);
 
-        game->adrsViewSlct = 1;
+        game->adrsViewSlct = GAME_ADRSVIEW_NORMAL;
         if (!TSK_GetNumByFunc(game_TskSprBall)) {
             game_TskSetSpr(game, game_TskSprBall);
         }
@@ -445,7 +445,7 @@ void game_PhaseBackSwingStart(GameInfo *game)
         game->stat = 1;
     }
     if (count++ == 15.0) {    // compared as doubles in the original
-        game->next_phase = 10;
+        game->next_phase = GAME_PHASE_BACK_SWING;
     }
 }
 
@@ -474,7 +474,7 @@ void game_PhaseBackSwing(GameInfo *game)
 
         GSND_PlaySe(SS_BACKSWING_M);
         game->stat = 1;
-        plyr->swing.swing_phase = 0;
+        plyr->swing.swing_phase = SWING_PHASE_BACKSWING;
         plyr->swing.swing_phase_stat = 0;
     }
 
@@ -497,7 +497,7 @@ void game_PhaseBackSwing(GameInfo *game)
         if (game->cur_plyr->swing.frame <= 0.0f) {
             game->ret_swing = 0;
             GSND_PlaySe(SS_POPUP_IN);
-            game->next_phase = 8;
+            game->next_phase = GAME_PHASE_BALL_IMAGE;
         }
     } else {
         shot = 0;
@@ -559,15 +559,15 @@ void game_PhaseBackSwing(GameInfo *game)
             game_TskSetSpr(game, game_TskSprOverSwing);
             game_DownSwingMotionSet(plyr, plyr->swing.frame_trg);
             if (tsk->work[0] == 2.0f) {
-                GSND_PlaySeParam(2014, 127, 60);
-                GSND_PlaySeParam(2015, 127, 60);
+                GSND_PlaySeParam(SS_BAT1, 127, 60);
+                GSND_PlaySeParam(SS_INPUTJUST1, 127, 60);
             } else if (tsk->work[0] == 1.0f || tsk->work[0] == 3.0f) {
-                GSND_PlaySeParam(2014, 111, 60);
+                GSND_PlaySeParam(SS_BAT1, 111, 60);
             } else {
-                GSND_PlaySeParam(2013, 96, 60);
+                GSND_PlaySeParam(SS_INPUT, 96, 60);
             }
-            GSND_PlayPlyrVoice(plyr, 1);
-            game->next_phase = 11;
+            GSND_PlayPlyrVoice(plyr, GSND_VOICE_TIMING_SWING);
+            game->next_phase = GAME_PHASE_DOWN_SWING;
         }
 
         game->ret_swing = PLYR_SwingMotion(game->cur_plyr);
@@ -592,7 +592,7 @@ void game_PhaseDownSwing(GameInfo *game)
 
     if (game->stat == 0) {
         game->stat++;
-        plyr->swing.swing_phase = 1;
+        plyr->swing.swing_phase = SWING_PHASE_BACKSWING_TOP;
         plyr->swing.swing_phase_stat = 0;
         GSND_PlaySe(SS_POPUP);
         swingSeTriggered = 0;
@@ -629,21 +629,21 @@ void game_PhaseDownSwing(GameInfo *game)
 
         game_EfcStartEffect();
 
-        if (GLB_common->Option_Inf.Dualshock_flag && GLB_common->gameMode != 4 && !plyr->is_cpu) {
+        if (GLB_common->Option_Inf.Dualshock_flag && GLB_common->gameMode != GAMEV_PLAYDEMO && !plyr->is_cpu) {
             if (plyr->swing.club == CLUB_PUTTER) {
                 if (plyr->swing.best_shot) {
-                    vib = 3;
+                    vib = GAME_VIB_BESTPUT;
                 } else {
-                    vib = 2;
+                    vib = GAME_VIB_PUT;
                 }
             } else {
                 if (plyr->swing.best_shot) {
-                    vib = 1;
+                    vib = GAME_VIB_BESTSHOT;
                 } else {
-                    vib = 0;
+                    vib = GAME_VIB_SHOT;
                 }
             }
-            game_VibSetTsk(game->cur_plyr->pd->Ope_Method == 1, vib);
+            game_VibSetTsk(game->cur_plyr->pd->Ope_Method == PRIM_ITEM_CON2, vib);
         }
 
         if (plyr->swing.club == CLUB_PUTTER) {
@@ -662,14 +662,14 @@ void game_PhaseDownSwing(GameInfo *game)
         if (plyr->ball.gy = -10000.0f) {    // BUG: = for ==, so this is always done
             plyr->ball.gy = CLS_GetPlayerHeight(NULL, &plyr->ball.p, 1.0f);
         }
-        if (plyr->ball.stat && plyr->ball.stat != 3) {
+        if (plyr->ball.stat && plyr->ball.stat != BALL_STAT_STOP) {
             game_TeePegMove(game);
         }
     }
     BALL_Rotate(&plyr->ball, 1.0f);
     plyr->drwBall = plyr->ball;
 
-    if (plyr->ball.stat == 1 || plyr->ball.stat == 2) {
+    if (plyr->ball.stat == BALL_STAT_STROKE || plyr->ball.stat == BALL_STAT_DROPPED) {
         game_PlayBound(game);
         game_CupSnd(game);
         game_AttrSound(game);
@@ -679,12 +679,12 @@ void game_PhaseDownSwing(GameInfo *game)
         GSND_PlayShotAfter(plyr);
     }
 
-    if (plyr->ball.time >= 15.0f || (plyr->ball.time > 0 && plyr->ball.stat == 3) || plyr->ball.stat == 4) {
+    if (plyr->ball.time >= 15.0f || (plyr->ball.time > 0 && plyr->ball.stat == BALL_STAT_STOP) || plyr->ball.stat == BALL_STAT_CUPIN) {
         TSK_FuncExit(game_TskSprShotTiming);
 
         TSK_FuncExit(game_TskSprShotButton);
 
-        game->next_phase = 12;
+        game->next_phase = GAME_PHASE_BALL_OUT;
     }
 }
 
@@ -717,7 +717,7 @@ void game_PhaseBallOut(GameInfo *game)
         if (plyr->ball.gy = -10000.0f) {    // BUG: = for ==, so this is always done
             plyr->ball.gy = CLS_GetPlayerHeight(NULL, &plyr->ball.p, 1.0f);
         }
-        if (plyr->ball.stat && plyr->ball.stat != 3) {
+        if (plyr->ball.stat && plyr->ball.stat != BALL_STAT_STOP) {
             game_TeePegMove(game);
         }
     }
@@ -729,39 +729,39 @@ void game_PhaseBallOut(GameInfo *game)
     game_AttrSound(game);
 
     // a ball that stopped below the rim is in the cup
-    if (plyr->ball.stat == 3 && plyr->ball.p.y < game->cup_p.y - 0.021f
+    if (plyr->ball.stat == BALL_STAT_STOP && plyr->ball.p.y < game->cup_p.y - 0.021f
             && UTL_GetDistanceXZ(&plyr->ball.stop_p, &game->cup_p) < 0.08f) {
-        plyr->ball.stat = 4;
+        plyr->ball.stat = BALL_STAT_CUPIN;
     }
-    if (plyr->ball.stat == 4) {
+    if (plyr->ball.stat == BALL_STAT_CUPIN) {
         PLYR_DataCheck(game->cur_plyr);
 
-        plyr->pd->Status = 0;
-        game->next_phase = 15;
+        plyr->pd->Status = PLYR_HOLE_IN;
+        game->next_phase = GAME_PHASE_PL_HOLE_IN;
         return;
     }
 
     PLYR_SwingMotion(game->cur_plyr);
 
-    if (plyr->ball.stat == 3) {
+    if (plyr->ball.stat == BALL_STAT_STOP) {
         GSND_BallStop();
         res = 0;
-        if (plyr->ball.stop_attr == ATTR_OB || plyr->ball.stop_attr == ATTR_ETCOB || plyr->ball.stop_attr == ATTR_SEA
-                || plyr->ball.stop_attr == ATTR_WATER) {
+        if (plyr->ball.stop_attr == L_OB || plyr->ball.stop_attr == L_ETCOB || plyr->ball.stop_attr == L_SEA
+                || plyr->ball.stop_attr == L_WATER) {
             game_PlayBound(game);
             game->cur_plyr->ballInPlay = 0;
             res = PLYR_DataCheck(plyr);
-            game->next_phase = 14;
-            if (plyr->ball.stop_attr == ATTR_SEA || plyr->ball.stop_attr == ATTR_WATER) {
+            game->next_phase = GAME_PHASE_PL_OB;
+            if (plyr->ball.stop_attr == L_SEA || plyr->ball.stop_attr == L_WATER) {
                 game->cur_plyr->ballInPlay = 0;
             }
         } else if (game_IsUnplayable(game)) {
             res = PLYR_DataCheck(plyr);
-            game->next_phase = 14;
+            game->next_phase = GAME_PHASE_PL_OB;
         } else {
             res = PLYR_DataCheck(plyr);
             GSND_PlaySe(SS_POPUP);
-            game->next_phase = 13;
+            game->next_phase = GAME_PHASE_PL_FAIRWAY;
         }
 
         game_TskSetSpr(game, game_TskSprBallStop)->work[0] = res;
@@ -784,9 +784,9 @@ void game_PhasePlFairway(GameInfo *game)
         game->cur_plyr->pl_count++;
         game_NpcRandomHoleOut(game);
         if (game_GiveUpCheck(game)) {
-            game->next_phase = 17;
+            game->next_phase = GAME_PHASE_PL_GIVE_UP;
         } else {
-            game->next_phase = 6;
+            game->next_phase = GAME_PHASE_PL_MOUNT;
         }
     }
 }
@@ -802,7 +802,7 @@ game_GetRestartPos finds a place
 void game_PhasePlOb(GameInfo *game)
 {
     if (game->timer > 30 || (IPT_menu_pad->btn_e & 0x20)) {
-        if (game->cur_plyr->ball.stop_attr == ATTR_OB || game->cur_plyr->ball.stop_attr == ATTR_ETCOB) {
+        if (game->cur_plyr->ball.stop_attr == L_OB || game->cur_plyr->ball.stop_attr == L_ETCOB) {
             game->cur_plyr->pl_count += 2;
             game->cur_plyr->ball.p = game->cur_plyr->ball.shot_p;
         } else if (game_IsUnplayable(game)) {
@@ -813,9 +813,9 @@ void game_PhasePlOb(GameInfo *game)
 
         game_NpcRandomHoleOut(game);
         if (game_GiveUpCheck(game)) {
-            game->next_phase = 17;
+            game->next_phase = GAME_PHASE_PL_GIVE_UP;
         } else {
-            game->next_phase = 6;
+            game->next_phase = GAME_PHASE_PL_MOUNT;
         }
     }
 }
@@ -829,15 +829,15 @@ void game_PhasePlHoleIn(GameInfo *game)
 {
     printf("phase:holeIn\n");
 
-    if (game->cur_plyr->ball.stat == 4 && game->cur_plyr->pd->Status == 0) {
+    if (game->cur_plyr->ball.stat == BALL_STAT_CUPIN && game->cur_plyr->pd->Status == PLYR_HOLE_IN) {
         game->cur_plyr->pl_count++;
-        game->cur_plyr->ball.hit.attr = ATTR_CUP;
+        game->cur_plyr->ball.hit.attr = L_CUP;
 
         PLYR_HoleOut(game->cur_plyr);
 
         game_JikkyoCupin(game);
         game_NpcRandomHoleOut(game);
-        game->next_phase = 16;
+        game->next_phase = GAME_PHASE_PL_HOLE_IN_DEMO;
     }
 }
 
@@ -864,37 +864,37 @@ void game_PhasePlHoleInDemo(GameInfo *game)
 
     if (game->spr_tsk->stat == 0xFFFF) {
         if (game_IsAllPlayerCpu(game)) {
-            if (GLB_common->gameMode == 1) {
+            if (GLB_common->gameMode == GAMEV_MATCH) {
                 if (game_CheckMatchPlayHoleEnd(game)) {
-                    game->next_phase = 18;
+                    game->next_phase = GAME_PHASE_MATCH_PLAY_HOLE_END;
                 } else {
                     game->cur_plyr->ballInPlay = 0;
-                    game->next_phase = 6;
+                    game->next_phase = GAME_PHASE_PL_MOUNT;
                 }
             } else {
                 if (game_EverybodyHoleOut(game)) {
                     GSND_StopBgm(game->course);
-                    game->next_phase = 19;
+                    game->next_phase = GAME_PHASE_SCORE_BOARD;
                 } else {
                     game->cur_plyr->ballInPlay = 0;
-                    game->next_phase = 6;
+                    game->next_phase = GAME_PHASE_PL_MOUNT;
                 }
             }
         } else {
-            if (GLB_common->gameMode == 1) {
+            if (GLB_common->gameMode == GAMEV_MATCH) {
                 if (game_CheckMatchPlayHoleEnd(game)) {
-                    game->next_phase = 18;
+                    game->next_phase = GAME_PHASE_MATCH_PLAY_HOLE_END;
                 } else {
                     game->cur_plyr->ballInPlay = 0;
-                    game->next_phase = 6;
+                    game->next_phase = GAME_PHASE_PL_MOUNT;
                 }
             } else {
                 if (game_EverybodyHoleOut(game)) {
                     GSND_StopBgm(game->course);
-                    game->next_phase = 19;
+                    game->next_phase = GAME_PHASE_SCORE_BOARD;
                 } else {
                     game->cur_plyr->ballInPlay = 0;
-                    game->next_phase = 6;
+                    game->next_phase = GAME_PHASE_PL_MOUNT;
                 }
             }
         }
@@ -927,7 +927,7 @@ void game_PhasePlGiveUp(GameInfo *game)
 
     if (game->spr_tsk->stat == 0xFFFF) {
         TSK_FuncExit(game_TskSprGiveUp);
-        game->next_phase = 16;
+        game->next_phase = GAME_PHASE_PL_HOLE_IN_DEMO;
     }
 }
 
@@ -939,7 +939,7 @@ game_PhaseMatchPlayHoleEnd
 void game_PhaseMatchPlayHoleEnd(GameInfo *game)
 {
     GSND_StopBgm(game->course);
-    game->next_phase = 19;
+    game->next_phase = GAME_PHASE_SCORE_BOARD;
 }
 
 /*
@@ -965,7 +965,7 @@ void game_PhaseScoreBoard(GameInfo *game)
         game->spr_tsk->timer = 0;
 
         game_SetScoreBoardCam(game);
-        if (GLB_common->gameMode == 1) {
+        if (GLB_common->gameMode == GAMEV_MATCH) {
             if (game->plyr_ary[0].pd->Score[game->hole] > game->plyr_ary[1].pd->Score[game->hole]) {
                 game->plyr_ary[0].pd->UpDown[game->hole] = -1;
                 game->plyr_ary[1].pd->UpDown[game->hole] = 1;
@@ -988,7 +988,7 @@ void game_PhaseScoreBoard(GameInfo *game)
     }
 
     if (game->spr_tsk->stat) {
-        if (GLB_common->gameMode == 1 || GLB_common->gameMode == 2) {
+        if (GLB_common->gameMode == GAMEV_MATCH || GLB_common->gameMode == GAMEV_STO) {
             if (game->hole < 17 && game->cors_mrg_load == 0 && game->next_course < 0) {
                 game_ReadCorsMrg(game, game->hole + 1);
                 game->cors_mrg_load = 1;
@@ -999,18 +999,18 @@ void game_PhaseScoreBoard(GameInfo *game)
     if (game->spr_tsk->stat == 0xFFFF) {
         if (game_IsAllPlayerCpu(game)) {
             if (game->spr_tsk->timer >= 300) {
-                if (GLB_common->gameMode == 1 || GLB_common->gameMode == 2) {
-                    game->next_phase = 21;
+                if (GLB_common->gameMode == GAMEV_MATCH || GLB_common->gameMode == GAMEV_STO) {
+                    game->next_phase = GAME_PHASE_HOLE_END;
                 } else {
-                    game->next_phase = 20;
+                    game->next_phase = GAME_PHASE_LEADER_BOARD;
                 }
             }
         } else {
             if (IPT_GetAllPadBtn(1) & 0x20) {
-                if (GLB_common->gameMode == 1 || GLB_common->gameMode == 2) {
-                    game->next_phase = 21;
+                if (GLB_common->gameMode == GAMEV_MATCH || GLB_common->gameMode == GAMEV_STO) {
+                    game->next_phase = GAME_PHASE_HOLE_END;
                 } else {
-                    game->next_phase = 20;
+                    game->next_phase = GAME_PHASE_LEADER_BOARD;
                 }
             }
         }
@@ -1055,11 +1055,11 @@ void game_PhaseLeaderBoard(GameInfo *game)
     if (game->spr_tsk->stat == 0xFFFF) {
         if (game_IsAllPlayerCpu(game)) {
             if (game->spr_tsk->timer >= 300) {
-                game->next_phase = 21;
+                game->next_phase = GAME_PHASE_HOLE_END;
             }
         } else {
             if (IPT_GetAllPadBtn(1) & 0x20) {
-                game->next_phase = 21;
+                game->next_phase = GAME_PHASE_HOLE_END;
             }
         }
     }
@@ -1106,20 +1106,20 @@ void game_PhaseHoleEnd(GameInfo *game)
 
     if (game->hole >= 18) {
         if (!game_IsNeededPlayOff(game)) {
-            game->next_phase = 22;
+            game->next_phase = GAME_PHASE_CELEBRATION;
             game->disp = 1;
         } else {
             game_SetPlayOff(game);
         }
     } else {
-        if (GLB_common->gameMode == 4) {
-            game->next_phase = 23;
-        } else if (GLB_common->gameMode == 1 && abs(upDownTotal) > 18 - game->hole) {
+        if (GLB_common->gameMode == GAMEV_PLAYDEMO) {
+            game->next_phase = GAME_PHASE_TERM;
+        } else if (GLB_common->gameMode == GAMEV_MATCH && abs(upDownTotal) > 18 - game->hole) {
             // the lead is greater than the number of holes left
-            game->next_phase = 22;
+            game->next_phase = GAME_PHASE_CELEBRATION;
             game->disp = 1;
         } else {
-            game->next_phase = 1;
+            game->next_phase = GAME_PHASE_COURSE_DATA_INIT;
         }
     }
 }
@@ -1136,10 +1136,10 @@ void game_PhaseCelebration(GameInfo *game)
 {
     int i, rank = 0;
 
-    if (GLB_common->gameMode == 2 && game->player_num == 1) {
-        game->next_phase = 23;
+    if (GLB_common->gameMode == GAMEV_STO && game->player_num == 1) {
+        game->next_phase = GAME_PHASE_TERM;
         return;
-    } else if (GLB_common->gameMode == 0) {
+    } else if (GLB_common->gameMode == GAMEV_TOUR) {
         for (i = 0; i < game->player_num; i++) {
             if (!game->plyr_ary[i].pd) {
                 continue;
@@ -1149,7 +1149,7 @@ void game_PhaseCelebration(GameInfo *game)
             }
         }
         if (rank > 5) {
-            game->next_phase = 23;
+            game->next_phase = GAME_PHASE_TERM;
             return;
         }
     }
@@ -1169,13 +1169,13 @@ void game_PhaseCelebration(GameInfo *game)
             if (game->spr_tsk->timer >= 300) {
                 game->disp = 0;
                 TSK_FuncExit(game_TskSprTopRanking);
-                game->next_phase = 23;
+                game->next_phase = GAME_PHASE_TERM;
             }
         } else {
             if (IPT_GetAllPadBtn(1) & 0x20) {
                 game->disp = 0;
                 TSK_FuncExit(game_TskSprTopRanking);
-                game->next_phase = 23;
+                game->next_phase = GAME_PHASE_TERM;
             }
         }
     }
@@ -1212,7 +1212,7 @@ void game_PhaseTerm(GameInfo *game)
             MEM_Free(game->mrg_file_buf);
             MEM_Free(game->stx_file_buf);
             TRC_TermMdul();
-            game->next_phase = 24;
+            game->next_phase = GAME_PHASE_EXIT;
         }
     }
 }
@@ -1264,8 +1264,8 @@ int GAME_Exec(int *init_flag)
         DBG_TimeEnd(2);
     }
 
-    TSK_Exec(2);
-    if (game->drw_init_stat > 0) {
+    TSK_Exec(GAME_TSK_VIB);
+    if (game->drw_init_stat > GAME_DRW_INIT_STAT_START) {
         game_CamSwitch(game);
         CALG_Exec(&game->calg, game_CamGetFuncTbl());
     }

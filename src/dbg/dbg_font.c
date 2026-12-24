@@ -61,7 +61,7 @@ void DBG_FontPrint(DbgFont *font, RwInt32 x, RwInt32 y, RwChar *format, ...)
     RwInt32 i;
     int mt;
 
-    mt = MEM_SetType(MEM_TYPE_DBG_FONT);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_DBG_FONT);
     if (!font) {
         font = &dbg_font_info;
     }

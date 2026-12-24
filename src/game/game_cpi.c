@@ -5,6 +5,11 @@
 
 #include "common.h"
 
+enum {
+    SPR_STR_HOLEINONE, SPR_STR_ALBATROSS, SPR_STR_EAGLE, SPR_STR_BIRDY, SPR_STR_PAR, SPR_STR_BOGY,
+    SPR_STR_DOUBLEBOGY, SPR_STR_TRIPLEBOGY
+};
+
 static int ci_timer = 0;
 static int flag = 0;    // how many frames the pictures have been sliding
 static int rate = 0;    // never used
@@ -88,36 +93,36 @@ void game_CupIn01(GameInfo *game, Tsk *tsk)
 
     switch (score) {
     case -4:
-        stat = 0;
-        SPR_SetSprInfo(7, 0, &sp);
+        stat = SPR_STR_HOLEINONE;
+        SPR_SetSprInfo(7, K01_HIN1, &sp);
         break;
     case -3:
-        stat = 1;
-        SPR_SetSprInfo(7, 1, &sp);
+        stat = SPR_STR_ALBATROSS;
+        SPR_SetSprInfo(7, K02_ALB1, &sp);
         break;
     case -2:
-        stat = 2;
-        SPR_SetSprInfo(7, 2, &sp);
+        stat = SPR_STR_EAGLE;
+        SPR_SetSprInfo(7, K03_EAG1, &sp);
         break;
     case -1:
-        stat = 3;
-        SPR_SetSprInfo(7, 3, &sp);
+        stat = SPR_STR_BIRDY;
+        SPR_SetSprInfo(7, K04_BIR1, &sp);
         break;
     case 0:
-        stat = 4;
-        SPR_SetSprInfo(8, 2, &sp);
+        stat = SPR_STR_PAR;
+        SPR_SetSprInfo(8, K07_PAR, &sp);
         break;
     case 1:
-        stat = 5;
-        SPR_SetSprInfo(8, 0, &sp);
+        stat = SPR_STR_BOGY;
+        SPR_SetSprInfo(8, K05_BO1, &sp);
         break;
     case 2:
-        stat = 6;
-        SPR_SetSprInfo(8, 1, &sp);
+        stat = SPR_STR_DOUBLEBOGY;
+        SPR_SetSprInfo(8, K06_DBO1, &sp);
         break;
     case 3:
-        stat = 7;
-        SPR_SetSprInfo(8, 3, &sp);
+        stat = SPR_STR_TRIPLEBOGY;
+        SPR_SetSprInfo(8, K08_TBO1, &sp);
         break;
     }
 
@@ -206,36 +211,36 @@ void game_CupIn02(GameInfo *game, Tsk *tsk)
 
     switch (score) {
     case -4:
-        stat = 0;
-        SPR_SetSprInfo(7, 0, &sp);
+        stat = SPR_STR_HOLEINONE;
+        SPR_SetSprInfo(7, K01_HIN1, &sp);
         break;
     case -3:
-        stat = 1;
-        SPR_SetSprInfo(7, 1, &sp);
+        stat = SPR_STR_ALBATROSS;
+        SPR_SetSprInfo(7, K02_ALB1, &sp);
         break;
     case -2:
-        stat = 2;
-        SPR_SetSprInfo(7, 2, &sp);
+        stat = SPR_STR_EAGLE;
+        SPR_SetSprInfo(7, K03_EAG1, &sp);
         break;
     case -1:
-        stat = 3;
-        SPR_SetSprInfo(7, 3, &sp);
+        stat = SPR_STR_BIRDY;
+        SPR_SetSprInfo(7, K04_BIR1, &sp);
         break;
     case 0:
-        stat = 4;
-        SPR_SetSprInfo(8, 2, &sp);
+        stat = SPR_STR_PAR;
+        SPR_SetSprInfo(8, K07_PAR, &sp);
         break;
     case 1:
-        stat = 5;
-        SPR_SetSprInfo(8, 0, &sp);
+        stat = SPR_STR_BOGY;
+        SPR_SetSprInfo(8, K05_BO1, &sp);
         break;
     case 2:
-        stat = 6;
-        SPR_SetSprInfo(8, 1, &sp);
+        stat = SPR_STR_DOUBLEBOGY;
+        SPR_SetSprInfo(8, K06_DBO1, &sp);
         break;
     case 3:
-        stat = 7;
-        SPR_SetSprInfo(8, 3, &sp);
+        stat = SPR_STR_TRIPLEBOGY;
+        SPR_SetSprInfo(8, K08_TBO1, &sp);
         break;
     }
 

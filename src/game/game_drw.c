@@ -1,10 +1,9 @@
 // game_drw.c -- draws a hole: the players, clubs, balls and lights, and loads what they need
 //
-// game_DrwInit loads one part a frame, by drw_init_stat, until that is 8. game_DrwExec then draws every frame.
+// game_DrwInit loads one part a frame, by drw_init_stat, until that is GAME_DRW_INIT_STAT_END. game_DrwExec then draws every frame.
 // A player has three models in the object table of anm/anm.c: his own at pd->no, the shadow at pd->no + 16 and at
 // pd->no + 8 a transparent one that shows the swing to come. The clubs have the same three.
-// game->phase is the number of the function that game.c runs: 8 while the player aims, 9 and 10 in the backswing, 11 in
-// the downswing, 12 while the ball moves, 19 and 20 for the score board and the leader board, 22 for the celebration.
+// game->phase is the phase of game.c. The player aims in GAME_PHASE_BALL_IMAGE, and the ball moves in GAME_PHASE_BALL_OUT.
 
 #include "common.h"
 
@@ -188,7 +187,7 @@ RpClump *game_DrwAttachChar(RwMemory *mem, int bone_flag)
     RwStream *stream = NULL;
     int mt;
 
-    mt = MEM_SetType(MEM_TYPE_ATTACH_CHARA);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_ATTACH_CHARA);
 
     stream = MAGSYS_RwStreamOpen(rwSTREAMMEMORY, rwSTREAMREAD, mem);
     if (stream) {
@@ -226,8 +225,8 @@ void game_DrwReadOneModelAndAllMotions(int plyr_idx, u_long128 *pak)
     int i;
     static MagCol col_black = { 64, 64, 64, 128 };
 
-    caddr = MEM_Alloc(MEM_TYPE_TRANS_MAN, -1, 0x100000);
-    MEM_BlockModeStart(-1, MEM_TYPE_CHARA_BLOCK, 0x200000);
+    caddr = MEM_Alloc(MAGSYS_MEMTYPE_TRANS_MAN, -1, 0x100000);
+    MEM_BlockModeStart(-1, MAGSYS_MEMTYPE_CHARA_BLOCK, 0x200000);
     addr = UTL_Unpak(pak, 1);
     for (i = 0; i < 3; i++) {
         idx = plyr_idx + tmd_top_tbl[i];
@@ -259,11 +258,11 @@ void game_DrwReadOneModelAndAllMotions(int plyr_idx, u_long128 *pak)
         maxvec.x = maxvec.y = maxvec.z = -10000.0f;
         RwFrameForAllChildren(RpClumpGetFrame(clump), game_DrwCheckHumanGeom, &ANM_GetHObject(idx)->LeftHandFrame);
         if (i == 0) {
-            mt = MEM_SetType(MEM_TYPE_CHARA_TEX_CHANGE);
+            mt = MEM_SetType(MAGSYS_MEMTYPE_CHARA_TEX_CHANGE);
             TEX_ChangeClump(clump, PLYR_GetTexConvTbl(plyr_idx));
             MEM_SetType(mt);
 
-            MEM_SetType(MEM_TYPE_ANM_LIST);
+            MEM_SetType(MAGSYS_MEMTYPE_ANM_LIST);
             ANM_SequenceListCreate(clump, idx);
             MEM_SetType(mt);
         } else {
@@ -393,7 +392,7 @@ RpClump *game_DrwAttachClub(int drw_type, int club_set_type, int club_type, RwMe
     static MagCol col_black = { 64, 64, 64, 128 };
 
     clump = NULL;
-    mt = MEM_SetType(MEM_TYPE_ATTACH_CLUB);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_ATTACH_CLUB);
     stream = MAGSYS_RwStreamOpen(rwSTREAMMEMORY, rwSTREAMREAD, mem);
     if (stream) {
         if (RwStreamFindChunk(stream, rwID_CLUMP, NULL, NULL)) {
@@ -403,7 +402,7 @@ RpClump *game_DrwAttachClub(int drw_type, int club_set_type, int club_type, RwMe
                     s = 0;
                     e = 3;
                 } else if (club_type == 2) {
-                    s = e = 13;
+                    s = e = CLUB_PUTTER;
                 } else {
                     s = 4;
                     e = 12;
@@ -461,10 +460,10 @@ void game_DrwInitClub(GameInfo *game)
             memory.start = (RwUInt8 *) addr;
             memory.length = *((RwUInt32 *) addr - 4);
 
-            sdw = MEM_Alloc(MEM_TYPE_TRANS_CLUB, -1, memory.length);
+            sdw = MEM_Alloc(MAGSYS_MEMTYPE_TRANS_CLUB, -1, memory.length);
             memcpy(sdw, memory.start, memory.length);
 
-            trns = MEM_Alloc(MEM_TYPE_TRANS_CLUB, -1, memory.length);
+            trns = MEM_Alloc(MAGSYS_MEMTYPE_TRANS_CLUB, -1, memory.length);
             memcpy(trns, memory.start, memory.length);
 
             game_DrwAttachClub(0, i, j, &memory);
@@ -991,9 +990,9 @@ void game_HumanClumpDestroy(GameInfo *game)
     }
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            RpClumpDestroy(game_club_clump[i][j][0]);
-            RpClumpDestroy(game_club_clump[i][j][4]);
-            RpClumpDestroy(game_club_clump[i][j][13]);
+            RpClumpDestroy(game_club_clump[i][j][CLUB_WOOD_1]);
+            RpClumpDestroy(game_club_clump[i][j][CLUB_IRON_3]);
+            RpClumpDestroy(game_club_clump[i][j][CLUB_PUTTER]);
         }
     }
     RwResourcesEmptyArena();
@@ -1185,7 +1184,7 @@ void game_DrwBallSub(GameInfo *game, Ball *ball, MagVec *pos, int shadow)
     UTL_TransRWCoord(&p3d, pos);
     UTL_Trans2D(&p2d, &p3d);
 
-    if (game->phase == 10 || game->phase == 9 || game->calg.alg_no == CALG_NO_DOWN_SWING) {
+    if (game->phase == GAME_PHASE_BACK_SWING || game->phase == GAME_PHASE_BACK_SWING_START || game->calg.alg_no == GAME_CAM_DOWN_SWING) {
         lod = 2;
     } else {
         lod = UTL_GetCamScale(p3d.z) < 300.0f ? 2 : 1;
@@ -1238,17 +1237,17 @@ void game_DrwBall(GameInfo *game)
     RwFrame *frame;    // unused as well
     MagMtx *mtx;    // unused as well
 
-    if (game->phase < 6 || game->phase >= 24) {
+    if (game->phase < GAME_PHASE_PL_MOUNT || game->phase >= GAME_PHASE_EXIT) {
         return;
     }
-    mt = MEM_SetType(MEM_TYPE_DRW_BALL);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_DRW_BALL);
     RwRenderStateSet(rwRENDERSTATEZTESTENABLE, (void *) TRUE);
     RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *) TRUE);
     game_SetBallLight(game);
     for (i = 0; i < game->player_num; i++) {
         if (game->plyr_ary[i].ballInPlay == 1) {
             ball = &game->plyr_ary[i].drwBall;
-            if (ball->attr == ATTR_GREEN && ball->stat == 3 && game->drw_turn != i) {
+            if (ball->attr == L_GREEN && ball->stat == BALL_STAT_STOP && game->drw_turn != i) {
                 game_DrwMarker(game, ball, i);
             } else {
                 game_DrwBallSub(game, ball, &ball->p, 0);
@@ -1281,7 +1280,7 @@ void game_DrwBallShadow(GameInfo *game)
     MagVec op;
     Cls tmp_cls;
 
-    if (game->phase < 6 || game->phase >= 24) {
+    if (game->phase < GAME_PHASE_PL_MOUNT || game->phase >= GAME_PHASE_EXIT) {
         return;
     }
     RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *) TRUE);
@@ -1289,13 +1288,13 @@ void game_DrwBallShadow(GameInfo *game)
     RwRenderStateSet(rwRENDERSTATEZTESTENABLE, (void *) TRUE);
     RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void *) rwBLENDINVSRCALPHA);
-    mt = MEM_SetType(MEM_TYPE_DRW_BALL);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_DRW_BALL);
     for (i = 0; i < game->player_num; i++) {
         if (game->plyr_ary[i].ballInPlay == 0) {
             continue;
         }
         ball = &game->plyr_ary[i].drwBall;
-        if (ball->attr == ATTR_GREEN && ball->stat == 3 && game->drw_turn != i) {
+        if (ball->attr == L_GREEN && ball->stat == BALL_STAT_STOP && game->drw_turn != i) {
             continue;
         }
         if (!UTL_IsInScreen(&ball->p, 1.0f)) {
@@ -1345,7 +1344,7 @@ void game_DrwBallInfo(GameInfo *game)
     DBG_FontPrint(NULL, 270, 12, "P(%+7.2f %+7.2f %+7.2f)", game->cur_plyr->ball.p.x, game->cur_plyr->ball.p.y,
             game->cur_plyr->ball.p.z);
     attr = game->cur_plyr->ball.attr;
-    if (attr < ATTR_ETCHARD) {
+    if (attr < L_ETCHARD) {
         DBG_FontPrint(NULL, 270, 24, "Attr [%s]", CORS_GetAttrNameStr(game->cur_plyr->ball.attr));
     } else {
         DBG_FontPrint(NULL, 270, 24, "Attr [SKY]");
@@ -1369,12 +1368,12 @@ void game_DrwPlayer(GameInfo *game)
     game_SetCharaLight(game);
     RwRenderStateSet(rwRENDERSTATESHADEMODE, (void *) rwSHADEMODEGOURAUD);
 
-    if (game->phase >= 8) {
+    if (game->phase >= GAME_PHASE_BALL_IMAGE) {
         ANM_ShowObject(plyr->pd->no);
         ANM_ShowObject(plyr->pd->no + 8);
     }
     if (ANM_IsTodPlay(plyr->pd->no)) {
-        if ((game->phase == 10 || game->calg.alg_no == CALG_NO_DOWN_SWING) && ANM_IsTodPlay(plyr->pd->no + 8)) {
+        if ((game->phase == GAME_PHASE_BACK_SWING || game->calg.alg_no == GAME_CAM_DOWN_SWING) && ANM_IsTodPlay(plyr->pd->no + 8)) {
             RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *) FALSE);
             RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *) TRUE);
             RwRenderStateSet(rwRENDERSTATESRCBLEND, (void *) rwBLENDSRCALPHA);
@@ -1428,21 +1427,21 @@ void game_DrwImage(GameInfo *game)
     ball = &spnt->swing.ball;
     clump = game->cube_clump;
 
-    if (game->phase == 8) {
+    if (game->phase == GAME_PHASE_BALL_IMAGE) {
         for (i = 0; i < 1500; i++) {
             ballPos[i] = *TRC_PlayPos(spnt->no, i);
         }
         ballStopTime = MIN(1500, ball->time);
     }
 
-    if (game->phase < 7 || game->phase >= 17) {
+    if (game->phase < GAME_PHASE_PL_INIT || game->phase >= GAME_PHASE_PL_GIVE_UP) {
         return;
     }
     switch (game->phase) {
-    case 8:
+    case GAME_PHASE_BALL_IMAGE:
         cubeAlpha = 200;
         break;
-    case 11:
+    case GAME_PHASE_DOWN_SWING:
         if (game->cur_plyr->swing.club == CLUB_PUTTER) {
             cubeAlpha = 0;
         } else {
@@ -1452,7 +1451,7 @@ void game_DrwImage(GameInfo *game)
     default:
         cubeAlpha = 0;
     }
-    if (game->calg.alg_no == CALG_NO_I_BEST_0 || game->calg.alg_no == CALG_NO_I_BEST_1) {
+    if (game->calg.alg_no == GAME_CAM_I_BESTSHOT_0 || game->calg.alg_no == GAME_CAM_I_BESTSHOT_1) {
         cubeAlpha = 0;
     }
     if (cubeAlpha <= 0) {
@@ -1563,10 +1562,10 @@ void game_DrwShotPnt(GameInfo *game)
             { "1W", "3W", "4W", "5W", "3I", "4I", "5I", "6I", "7I", "8I", "9I", "PW", "SW", "AW", "PT" };
     static char *shot_name[5] = { "ST", "DR", "FD", "HI", "LO" };
 
-    if (game->phase != 8) {
+    if (game->phase != GAME_PHASE_BALL_IMAGE) {
         return;
     }
-    if (game->cur_plyr->spnt_num < 2 || game->cur_plyr->ball.attr == ATTR_GREEN) {
+    if (game->cur_plyr->spnt_num < 2 || game->cur_plyr->ball.attr == L_GREEN) {
         return;
     }
     RwRenderStateSet(rwRENDERSTATEFOGENABLE, (void *) FALSE);
@@ -1674,7 +1673,7 @@ void game_LoadLight(GameInfo *game)
     fn[strlen(fn) - 1] = UTL_GetHoleNoChar(game->hole);
     strcat(fn, "/chara.lgt");
     printf("Load Light File '%s'...\n", fn);
-    mt = MEM_SetType(MEM_TYPE_LGT);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_LGT);
     buf = MAGSYS_LoadFileHeapSize(fn, 896);
     if (!buf) {
         // nothing under this test in the release
@@ -1721,12 +1720,12 @@ void game_SetCharaLight(GameInfo *game)
     MagMtx mtx;
 
     LGT_DisableAll();
-    LGT_Enable(game->lgt[0]);
+    LGT_Enable(game->lgt[GAME_LGT_CHARA_AMBIENT]);
     UTL_InitMatrix(&mtx);
 
     UTL_RotateZXY(&mtx, &game->cam.r);
 
-    for (i = 1; i < 10; i++) {
+    for (i = GAME_LGT_CHARA_DIRECTION_TOP; i <= GAME_LGT_CHARA_DIRECTION_END; i++) {
         UTL_Transform(&mtx, &v, &game->lgt[i]->v);
         LGT_SetDirPos(game->lgt[i], &v, NULL);
         LGT_Enable(game->lgt[i]);
@@ -1747,10 +1746,10 @@ void game_SetBallLight(GameInfo *game)
     MagMtx mtx;
 
     LGT_DisableAll();
-    LGT_Enable(game->lgt[10]);
+    LGT_Enable(game->lgt[GAME_LGT_BALL_AMBIENT]);
     UTL_InitMatrix(&mtx);
     UTL_RotateZXY(&mtx, &game->cam.r);
-    for (i = 11; i < 20; i++) {
+    for (i = GAME_LGT_BALL_DIRECTION_TOP; i <= GAME_LGT_BALL_DIRECTION_END; i++) {
         UTL_Transform(&mtx, &v, &game->lgt[i]->v);
         LGT_SetDirPos(game->lgt[i], &v, NULL);
         LGT_Enable(game->lgt[i]);
@@ -2003,7 +2002,7 @@ void game_DrwLgtInfo(GameInfo *game)
     char c;
     static RwV2d v2d;
 
-    if (game->drw_init_stat < 8) {
+    if (game->drw_init_stat < GAME_DRW_INIT_STAT_END) {
         return;
     }
     ipt = IPT_dbg_pad2;
@@ -2055,11 +2054,11 @@ void game_DrwLgtInfo(GameInfo *game)
 
     if (ipt->btn_e & 4) {
         if (--opr_lgt < 0) {
-            opr_lgt = 19;
+            opr_lgt = GAME_LGT_BALL_DIRECTION_END;
         }
     } else if (ipt->btn_e & 8) {
-        if (++opr_lgt >= 20) {
-            opr_lgt = 0;
+        if (++opr_lgt > GAME_LGT_BALL_DIRECTION_END) {
+            opr_lgt = GAME_LGT_CHARA_AMBIENT;
         }
     }
     col = *RpLightGetColor(game->lgt[opr_lgt]->rp_lgt);
@@ -2110,7 +2109,7 @@ void game_DrwLgtInfo(GameInfo *game)
                 LGT_SetColor(game->lgt[opr_lgt], col.red, col.green, col.blue);
             }
         }
-    } else if (opr_lgt && opr_lgt != 10) {
+    } else if (opr_lgt && opr_lgt != GAME_LGT_BALL_AMBIENT) {
         rx = ry = 0.0f;
         if (ipt->btn & 0x2000) {
             ry = 1.0f;
@@ -2216,7 +2215,7 @@ void game_DrwClubAdjParam(GameInfo *game)
     int no;
     int m;
 
-    if (game->drw_init_stat < 8) {
+    if (game->drw_init_stat < GAME_DRW_INIT_STAT_END) {
         return;
     }
     if (game->club_adjust == 0) {
@@ -2251,7 +2250,7 @@ void game_DrwClsCheck(GameInfo *game)
     MagMtx *mtx_p;
     MagMtx mtx;
 
-    if (game->calg.alg_no != CALG_NO_PadControl) {
+    if (game->calg.alg_no != CALG_PAD_CONTROL) {
         return;
     }
     cls.layer = NULL;
@@ -2344,7 +2343,7 @@ void game_DrwSpntFont(GameInfo *game)
 
     color_flag = 0;
 
-    if (game->phase != 8) {
+    if (game->phase != GAME_PHASE_BALL_IMAGE) {
         return;
     }
     spnt = &game->cur_plyr->spnt[game->cur_plyr->spnt_slct];
@@ -2377,7 +2376,7 @@ void game_DrwSpntFont(GameInfo *game)
         col.alpha = 255;
     }
 
-    if (game->adrsViewSlct == 2) {
+    if (game->adrsViewSlct == GAME_ADRSVIEW_SHTPOINT) {
         size = 0;
         sx = 320.0f;
 
@@ -2515,7 +2514,7 @@ void game_DrwSprZ(LocalSpr *sp, int alpha, float x, float y, float z, float k)
     int mt;
     Cam *cam;
 
-    mt = MEM_SetType(MEM_TYPE_VULD);
+    mt = MEM_SetType(MAGSYS_MEMTYPE_VULD);
 
     RwRenderStateSet(rwRENDERSTATETEXTURERASTER, sp->raster);
 
@@ -2724,7 +2723,7 @@ void game_DrwInit(GameInfo *game)
     int mrg_flag;
 
     switch (game->drw_init_stat) {
-    case 0:
+    case GAME_DRW_INIT_STAT_CAM:
         CORS_SetClsBuf(game->mrg_file_buf);
         printf("\n++++++++ Spr Buff Size = %x ++++++++\n\n", 0x460000 - 1856000);    // see game_InitWork
         CAM_Init(&game->cam);
@@ -2735,10 +2734,10 @@ void game_DrwInit(GameInfo *game)
         game->calg.tgt_p = &game->plyr_ary[0].ball.p;
         game->calg.tgt_v = &game->plyr_ary[0].ball.velocity;
         game->calg.tgt_r = &game->plyr_ary[0].ball.r;
-        game->drw_init_stat = 1;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_CHARA;
         break;
-    case 1:
-        i = MEM_SetType(MEM_TYPE_CHARA_INIT);
+    case GAME_DRW_INIT_STAT_CHARA:
+        i = MEM_SetType(MAGSYS_MEMTYPE_CHARA_INIT);
         game_DrwInitChara(game);
         if (MAGSYS_ReadMrgFile("cdrom0:/ball.mrg", 0x180000) < 0) {
             printf("--- file 'ball.mrg' could not open.\n");
@@ -2747,33 +2746,33 @@ void game_DrwInit(GameInfo *game)
         ANM_InitManTod();
         MEM_SetType(i);
 
-        game->drw_init_stat = 2;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_EFCT;
         break;
-    case 2:
-        i = MEM_SetType(MEM_TYPE_LENZ_FLARE);
+    case GAME_DRW_INIT_STAT_EFCT:
+        i = MEM_SetType(MAGSYS_MEMTYPE_LENZ_FLARE);
         game_LnzLoadData(game);
         MEM_SetType(i);
 
         game_LoadImage(game);
         game_EfcLoadData(game);
-        game->drw_init_stat = 3;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_BALL;
         break;
-    case 3:
+    case GAME_DRW_INIT_STAT_BALL:
         game_InitLoadInfo();
-        i = MEM_SetType(MEM_TYPE_BALL);
+        i = MEM_SetType(MAGSYS_MEMTYPE_BALL);
         game_LoadBallData(game, 0);
         MEM_SetType(i);
-        game->drw_init_stat = 4;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_CUBE;
         break;
-    case 4:
-        i = MEM_SetType(MEM_TYPE_CUBE);
+    case GAME_DRW_INIT_STAT_CUBE:
+        i = MEM_SetType(MAGSYS_MEMTYPE_CUBE);
         game_LoadTestCube(game);
         CORS_ReadKusa();
         MEM_SetType(i);
         MAGSYS_ReleaseMrgFile();
-        game->drw_init_stat = 5;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_CORS;
         break;
-    case 5:
+    case GAME_DRW_INIT_STAT_CORS:
         mrg_flag = 0;
 
         RwResourcesEmptyArena();
@@ -2804,10 +2803,10 @@ void game_DrwInit(GameInfo *game)
             GLB_world = new_world;
         }
 
-        game->drw_init_stat = 6;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_LGT;
         break;
-    case 6:
-        game->lgt[0] = LGT_CreateAmbient(GLB_world);
+    case GAME_DRW_INIT_STAT_LGT:
+        game->lgt[GAME_LGT_CHARA_AMBIENT] = LGT_CreateAmbient(GLB_world);
 
         for (i = 1; i < 20; i++) {
             game->lgt[i] = LGT_CreateDirectional(GLB_world);
@@ -2821,18 +2820,18 @@ void game_DrwInit(GameInfo *game)
 
         MAGSYS_ReleaseMrgFile2();
 
-        game->drw_init_stat = 7;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_OTHER;
         break;
-    case 7:
-        for (j = 0; j < 7; j++) {
+    case GAME_DRW_INIT_STAT_OTHER:
+        for (j = 0; j < GOLF_PLAYER_MAX; j++) {
             for (i = 0; i < 10; i++) {
                 SET_VECTOR(&club_adj2[j][i].p, 0.0f, 0.0f, 0.0f);
                 SET_VECTOR(&club_adj2[j][i].r, 0.0f, 0.0f, 0.0f);
             }
         }
 
-        game->calg.next_alg_no = CALG_NO_PadControl;
-        game->drw_init_stat = 8;
+        game->calg.next_alg_no = CALG_PAD_CONTROL;
+        game->drw_init_stat = GAME_DRW_INIT_STAT_END;
         if (game->morph_clump) {
             RpWorldAddClump(GLB_world, game->morph_clump);
         }
@@ -2888,10 +2887,10 @@ void game_DrwExec(GameInfo *game)
     }
     CAM_SetCurrent(game->calg.cam);
     CAM_Clear();
-    i = MEM_SetType(MEM_TYPE_CAM);
+    i = MEM_SetType(MAGSYS_MEMTYPE_CAM);
     CAM_Begin();
     MEM_SetType(i);
-    if (game->drw_init_stat == 8) {
+    if (game->drw_init_stat == GAME_DRW_INIT_STAT_END) {
         game->plyr_disp = 0;
         CORS_SetPinDrawSw(game->cur_plyr->drwBall.pin_exist);
         disp = 0;
@@ -2923,7 +2922,7 @@ void game_DrwExec(GameInfo *game)
         DBG_TimeEnd(6);
         CORS_DrwSandStorm();
         game_DrwBallShadow(game);
-        mt = MEM_SetType(MEM_TYPE_DRW_PLAYER);
+        mt = MEM_SetType(MAGSYS_MEMTYPE_DRW_PLAYER);
         DBG_TimeStart(7);
         game_DrwPlayer(game);
         DBG_TimeEnd(7);
@@ -2937,7 +2936,7 @@ void game_DrwExec(GameInfo *game)
 
         game_LnzDrwData(game);
 
-        mt = MEM_SetType(MEM_TYPE_DRW_IMAGE);
+        mt = MEM_SetType(MAGSYS_MEMTYPE_DRW_IMAGE);
         game_DrwImage(game);
         MEM_SetType(mt);
 
@@ -2945,7 +2944,7 @@ void game_DrwExec(GameInfo *game)
 
         DBG_TimeStart(9);
         SPR_SetDefaultRenderState();
-        TSK_Exec(1);
+        TSK_Exec(GAME_TSK_SPR);
 
         game_DrwSpntFont(game);
 

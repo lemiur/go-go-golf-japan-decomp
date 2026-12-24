@@ -6,365 +6,375 @@
 
 #include "common.h"
 
+enum { JK_PAT, JK_IMPACT, JK_BOUND, JK_NUM };
+
 // the clips that speak of "he", and the same of a woman
 static int convHe2She[60][2] = {
-    { 32102, 32103 },
-    { 32119, 32120 },
-    { 32121, 32122 },
-    { 32124, 32125 },
-    { 32134, 32135 },
-    { 32152, 32153 },
-    { 32163, 32164 },
-    { 32165, 32166 },
-    { 32168, 32169 },
-    { 32171, 32172 },
-    { 32216, 32217 },
-    { 32258, 32259 },
-    { 32261, 32262 },
-    { 32263, 32264 },
-    { 32265, 32266 },
-    { 32267, 32268 },
-    { 32271, 32272 },
-    { 32273, 32274 },
-    { 32278, 32279 },
-    { 32280, 32281 },
-    { 32282, 32283 },
-    { 32285, 32286 },
-    { 32287, 32288 },
-    { 32289, 32290 },
-    { 32291, 32292 },
-    { 32293, 32294 },
-    { 32295, 32296 },
-    { 32297, 32298 },
-    { 32299, 32300 },
-    { 32302, 32303 },
-    { 32304, 32305 },
-    { 32306, 32307 },
-    { 32308, 32309 },
-    { 32310, 32311 },
-    { 32313, 32314 },
-    { 32315, 32316 },
-    { 32318, 32319 },
-    { 32320, 32321 },
-    { 32322, 32323 },
-    { 32327, 32328 },
-    { 32330, 32331 },
-    { 32333, 32334 },
-    { 32335, 32336 },
-    { 32337, 32338 },
-    { 32341, 32342 },
-    { 32343, 32344 },
-    { 32345, 32346 },
-    { 32347, 32348 },
-    { 32349, 32350 },
+    { VAG_BLFLY62H, VAG_BLFLY62S },
+    { VAG_BLFLY78H, VAG_BLFLY78S },
+    { VAG_BLFLY79H, VAG_BLFLY79S },
+    { VAG_BLFLY82H, VAG_BLFLY82S },
+    { VAG_BLFLY92H, VAG_BLFLY92S },
+    { VAG_CUPIN14H, VAG_CUPIN14S },
+    { VAG_CUPIN42H, VAG_CUPIN42S },
+    { VAG_CUPIN43H, VAG_CUPIN43S },
+    { VAG_CUPIN51H, VAG_CUPIN51S },
+    { VAG_CUPIN53H, VAG_CUPIN53S },
+    { VAG_IMPACT32H, VAG_IMPACT32S },
+    { VAG_RESLT21H, VAG_RESLT21S },
+    { VAG_RESLT23H, VAG_RESLT23S },
+    { VAG_RESLT24H, VAG_RESLT24S },
+    { VAG_RESLT25H, VAG_RESLT25S },
+    { VAG_RESLT31H, VAG_RESLT31S },
+    { VAG_RESLT34H, VAG_RESLT34S },
+    { VAG_RESLT35H, VAG_RESLT35S },
+    { VAG_RESLT43H, VAG_RESLT43S },
+    { VAG_RESLT44H, VAG_RESLT44S },
+    { VAG_RESLT45H, VAG_RESLT45S },
+    { VAG_RESLT52H, VAG_RESLT52S },
+    { VAG_RESLT53H, VAG_RESLT53S },
+    { VAG_RESLT54H, VAG_RESLT54S },
+    { VAG_RESLT55H, VAG_RESLT55S },
+    { VAG_RESLT61H, VAG_RESLT61S },
+    { VAG_RESLT62H, VAG_RESLT62S },
+    { VAG_RESLT64H, VAG_RESLT64S },
+    { VAG_RESLT65H, VAG_RESLT65S },
+    { VAG_RESLT72H, VAG_RESLT72S },
+    { VAG_RESLT73H, VAG_RESLT73S },
+    { VAG_RESLT74H, VAG_RESLT74S },
+    { VAG_RESLT75H, VAG_RESLT75S },
+    { VAG_RESLT81H, VAG_RESLT81S },
+    { VAG_RESLT95H, VAG_RESLT95S },
+    { VAG_RESLTA2H, VAG_RESLTA2S },
+    { VAG_RESLTA5H, VAG_RESLTA5S },
+    { VAG_RESLTB1H, VAG_RESLTB1S },
+    { VAG_RESLTB2H, VAG_RESLTB2S },
+    { VAG_RESLTC2H, VAG_RESLTC2S },
+    { VAG_RESLTC5H, VAG_RESLTC5S },
+    { VAG_RESLTD2H, VAG_RESLTD2S },
+    { VAG_RESLTD3H, VAG_RESLTD3S },
+    { VAG_RESLTD4H, VAG_RESLTD4S },
+    { VAG_RESLTE3H, VAG_RESLTE3S },
+    { VAG_RESLTE4H, VAG_RESLTE4S },
+    { VAG_RESLTE5H, VAG_RESLTE5S },
+    { VAG_RESLTF1H, VAG_RESLTF1S },
+    { VAG_RESLTF2H, VAG_RESLTF2S },
     { -1, -1 }
 };
 // the clips of j6_impact and j7_flying, and whether each has been used: see gsnd_JGetIndexCheckTrigger
 static CHECK j_checktarget1[] = {
-    { 32207, 0 },
-    { 32208, 0 },
-    { 32209, 0 },
-    { 32210, 0 },
-    { 32211, 0 },
-    { 32212, 0 },
-    { 32213, 0 },
-    { 32214, 0 },
-    { 32215, 0 },
-    { 32216, 0 },
-    { 32218, 0 },
-    { 32219, 0 },
-    { 32220, 0 },
-    { 32221, 0 },
-    { 32222, 0 },
-    { 32223, 0 },
-    { 32224, 0 },
-    { 32225, 0 },
-    { 32226, 0 },
-    { 32227, 0 },
+    { VAG_IMPACT11, 0 },
+    { VAG_IMPACT12, 0 },
+    { VAG_IMPACT13, 0 },
+    { VAG_IMPACT14, 0 },
+    { VAG_IMPACT21, 0 },
+    { VAG_IMPACT22, 0 },
+    { VAG_IMPACT23, 0 },
+    { VAG_IMPACT24, 0 },
+    { VAG_IMPACT31, 0 },
+    { VAG_IMPACT32H, 0 },
+    { VAG_IMPACT33, 0 },
+    { VAG_IMPACT34, 0 },
+    { VAG_IMPACT41, 0 },
+    { VAG_IMPACT42, 0 },
+    { VAG_IMPACT43, 0 },
+    { VAG_IMPACT44, 0 },
+    { VAG_IMPACT51, 0 },
+    { VAG_IMPACT52, 0 },
+    { VAG_IMPACT53, 0 },
+    { VAG_IMPACT54, 0 },
     { -1, 0 }
 };
 static CHECK j_checktarget2[] = {
-    { 32055, 0 },
-    { 32056, 0 },
-    { 32057, 0 },
-    { 32058, 0 },
-    { 32059, 0 },
-    { 32060, 0 },
-    { 32061, 0 },
-    { 32062, 0 },
-    { 32063, 0 },
-    { 32064, 0 },
-    { 32065, 0 },
-    { 32066, 0 },
-    { 32067, 0 },
-    { 32068, 0 },
-    { 32069, 0 },
-    { 32070, 0 },
-    { 32071, 0 },
-    { 32072, 0 },
-    { 32073, 0 },
-    { 32074, 0 },
-    { 32075, 0 },
-    { 32076, 0 },
-    { 32077, 0 },
-    { 32078, 0 },
-    { 32079, 0 },
-    { 32080, 0 },
-    { 32081, 0 },
-    { 32083, 0 },
-    { 32084, 0 },
-    { 32085, 0 },
-    { 32086, 0 },
-    { 32087, 0 },
-    { 32088, 0 },
-    { 32089, 0 },
-    { 32090, 0 },
-    { 32091, 0 },
-    { 32092, 0 },
-    { 32093, 0 },
-    { 32094, 0 },
-    { 32095, 0 },
-    { 32096, 0 },
-    { 32097, 0 },
-    { 32098, 0 },
-    { 32099, 0 },
-    { 32100, 0 },
-    { 32101, 0 },
-    { 32102, 0 },
-    { 32104, 0 },
-    { 32105, 0 },
-    { 32106, 0 },
-    { 32107, 0 },
-    { 32108, 0 },
-    { 32109, 0 },
-    { 32110, 0 },
-    { 32111, 0 },
-    { 32113, 0 },
-    { 32114, 0 },
-    { 32115, 0 },
-    { 32116, 0 },
-    { 32117, 0 },
-    { 32118, 0 },
-    { 32119, 0 },
-    { 32121, 0 },
-    { 32123, 0 },
-    { 32124, 0 },
-    { 32126, 0 },
-    { 32127, 0 },
-    { 32128, 0 },
-    { 32129, 0 },
-    { 32130, 0 },
-    { 32131, 0 },
-    { 32132, 0 },
-    { 32133, 0 },
-    { 32134, 0 },
-    { 32136, 0 },
-    { 32137, 0 },
-    { 32138, 0 },
-    { 32139, 0 },
-    { 32140, 0 },
-    { 32141, 0 },
-    { 32142, 0 },
+    { VAG_BLFLY11, 0 },
+    { VAG_BLFLY12, 0 },
+    { VAG_BLFLY13, 0 },
+    { VAG_BLFLY14, 0 },
+    { VAG_BLFLY15, 0 },
+    { VAG_BLFLY16, 0 },
+    { VAG_BLFLY17, 0 },
+    { VAG_BLFLY18, 0 },
+    { VAG_BLFLY19, 0 },
+    { VAG_BLFLY21, 0 },
+    { VAG_BLFLY22, 0 },
+    { VAG_BLFLY23, 0 },
+    { VAG_BLFLY24, 0 },
+    { VAG_BLFLY25, 0 },
+    { VAG_BLFLY26, 0 },
+    { VAG_BLFLY27, 0 },
+    { VAG_BLFLY28, 0 },
+    { VAG_BLFLY29, 0 },
+    { VAG_BLFLY31, 0 },
+    { VAG_BLFLY32, 0 },
+    { VAG_BLFLY33, 0 },
+    { VAG_BLFLY34, 0 },
+    { VAG_BLFLY35, 0 },
+    { VAG_BLFLY36, 0 },
+    { VAG_BLFLY37, 0 },
+    { VAG_BLFLY38, 0 },
+    { VAG_BLFLY39, 0 },
+    { VAG_BLFLY41, 0 },
+    { VAG_BLFLY42, 0 },
+    { VAG_BLFLY43, 0 },
+    { VAG_BLFLY44, 0 },
+    { VAG_BLFLY45, 0 },
+    { VAG_BLFLY46, 0 },
+    { VAG_BLFLY47, 0 },
+    { VAG_BLFLY48, 0 },
+    { VAG_BLFLY49, 0 },
+    { VAG_BLFLY51, 0 },
+    { VAG_BLFLY52, 0 },
+    { VAG_BLFLY53, 0 },
+    { VAG_BLFLY54, 0 },
+    { VAG_BLFLY55, 0 },
+    { VAG_BLFLY56, 0 },
+    { VAG_BLFLY57, 0 },
+    { VAG_BLFLY58, 0 },
+    { VAG_BLFLY59, 0 },
+    { VAG_BLFLY61, 0 },
+    { VAG_BLFLY62H, 0 },
+    { VAG_BLFLY63, 0 },
+    { VAG_BLFLY64, 0 },
+    { VAG_BLFLY65, 0 },
+    { VAG_BLFLY66, 0 },
+    { VAG_BLFLY67, 0 },
+    { VAG_BLFLY68, 0 },
+    { VAG_BLFLY69, 0 },
+    { VAG_BLFLY71, 0 },
+    { VAG_BLFLY72, 0 },
+    { VAG_BLFLY73, 0 },
+    { VAG_BLFLY74, 0 },
+    { VAG_BLFLY75, 0 },
+    { VAG_BLFLY76, 0 },
+    { VAG_BLFLY77, 0 },
+    { VAG_BLFLY78H, 0 },
+    { VAG_BLFLY79H, 0 },
+    { VAG_BLFLY81, 0 },
+    { VAG_BLFLY82H, 0 },
+    { VAG_BLFLY83, 0 },
+    { VAG_BLFLY84, 0 },
+    { VAG_BLFLY85, 0 },
+    { VAG_BLFLY86, 0 },
+    { VAG_BLFLY87, 0 },
+    { VAG_BLFLY88, 0 },
+    { VAG_BLFLY89, 0 },
+    { VAG_BLFLY91, 0 },
+    { VAG_BLFLY92H, 0 },
+    { VAG_BLFLY93, 0 },
+    { VAG_BLFLY94, 0 },
+    { VAG_BLFLY95, 0 },
+    { VAG_BLFLY96, 0 },
+    { VAG_BLFLY97, 0 },
+    { VAG_BLFLY98, 0 },
+    { VAG_BLFLY99, 0 },
     { -1, 0 }
 };
 CHECK *j_checktarget[] = { j_checktarget1, j_checktarget2 };
-static int j_name[7] = { 32250, 32252, 32251, 32254, 32253, 32255, 32256 };
-static int j1_hole[] = {
-    32181, 32191, 32192, 32193, 32194, 32195, 32196, 32197, 32198, 32182, 32183, 32184, 32185, 32186, 32187, 32188,
-    32189, 32190
+
+enum { J_CHECK_IMPACT, J_CHECK_FLYING };
+
+static int j_name[7] = {
+    VAG_PLAYR1, VAG_PLAYR3, VAG_PLAYR2, VAG_PLAYR5, VAG_PLAYR4, VAG_PLAYR6, VAG_PLAYR7
 };
-static int j3_length[] = { 32180, 32179, 32178 };
-static int j4_course[] = { -1, 32199, 32200, 32201, 32202 };
-static int j5_wind[] = { 32203, 32204, 32205, 32206 };
+static int j1_hole[] = {
+    VAG_HOPEN1, VAG_HOPEN2, VAG_HOPEN3, VAG_HOPEN4, VAG_HOPEN5, VAG_HOPEN6, VAG_HOPEN7, VAG_HOPEN8, VAG_HOPEN9,
+    VAG_HOPEN10, VAG_HOPEN11, VAG_HOPEN12, VAG_HOPEN13, VAG_HOPEN14, VAG_HOPEN15, VAG_HOPEN16, VAG_HOPEN17,
+    VAG_HOPEN18
+};
+static int j3_length[] = { VAG_HLENG3, VAG_HLENG2, VAG_HLENG1 };
+static int j4_course[] = { -1, VAG_HTYPE1, VAG_HTYPE2, VAG_HTYPE3, VAG_HTYPE4 };
+static int j5_wind[] = { VAG_HWIND1, VAG_HWIND2, VAG_HWIND3, VAG_HWIND4 };
 static int j6_impact[5][4][4] = {    // by the power and the kind of club
     {
-        { 32207, 32209, 32210, -1 },
-        { 32208, 32207, 32210, -1 },
-        { 32209, 32207, 32208, -1 },
-        { 32210, 32208, 32209, -1 }
+        { VAG_IMPACT11, VAG_IMPACT13, VAG_IMPACT14, -1 },
+        { VAG_IMPACT12, VAG_IMPACT11, VAG_IMPACT14, -1 },
+        { VAG_IMPACT13, VAG_IMPACT11, VAG_IMPACT12, -1 },
+        { VAG_IMPACT14, VAG_IMPACT12, VAG_IMPACT13, -1 }
     },
     {
-        { 32211, 32215, 32212, -1 },
-        { 32212, 32216, 32213, -1 },
-        { 32213, 32218, 32214, -1 },
-        { 32214, 32219, 32210, -1 }
+        { VAG_IMPACT21, VAG_IMPACT31, VAG_IMPACT22, -1 },
+        { VAG_IMPACT22, VAG_IMPACT32H, VAG_IMPACT23, -1 },
+        { VAG_IMPACT23, VAG_IMPACT33, VAG_IMPACT24, -1 },
+        { VAG_IMPACT24, VAG_IMPACT34, VAG_IMPACT14, -1 }
     },
     {
-        { 32215, 32220, 32216, -1 },
-        { 32216, 32221, 32218, -1 },
-        { 32218, 32222, 32219, -1 },
-        { 32219, 32212, 32214, -1 }
+        { VAG_IMPACT31, VAG_IMPACT41, VAG_IMPACT32H, -1 },
+        { VAG_IMPACT32H, VAG_IMPACT42, VAG_IMPACT33, -1 },
+        { VAG_IMPACT33, VAG_IMPACT43, VAG_IMPACT34, -1 },
+        { VAG_IMPACT34, VAG_IMPACT22, VAG_IMPACT24, -1 }
     },
     {
-        { 32220, 32224, 32221, -1 },
-        { 32221, 32225, 32222, -1 },
-        { 32222, 32226, 32223, -1 },
-        { 32223, 32219, 32227, -1 }
+        { VAG_IMPACT41, VAG_IMPACT51, VAG_IMPACT42, -1 },
+        { VAG_IMPACT42, VAG_IMPACT52, VAG_IMPACT43, -1 },
+        { VAG_IMPACT43, VAG_IMPACT53, VAG_IMPACT44, -1 },
+        { VAG_IMPACT44, VAG_IMPACT34, VAG_IMPACT54, -1 }
     },
     {
-        { 32224, 32220, 32227, -1 },
-        { 32225, 32221, 32224, -1 },
-        { 32226, 32222, 32225, -1 },
-        { 32227, 32223, 32226, -1 }
+        { VAG_IMPACT51, VAG_IMPACT41, VAG_IMPACT54, -1 },
+        { VAG_IMPACT52, VAG_IMPACT42, VAG_IMPACT51, -1 },
+        { VAG_IMPACT53, VAG_IMPACT43, VAG_IMPACT52, -1 },
+        { VAG_IMPACT54, VAG_IMPACT44, VAG_IMPACT53, -1 }
     }
 };
 static int j7_flying[9][9][7] = {    // by the type of shot and the wind
     {
-        { 32055, 32086, 32127, 32121, 32113, 32117, -1 },
-        { 32056, 32097, 32104, 32119, 32142, 32124, -1 },
-        { 32057, 32121, 32075, 32085, 32114, 32126, -1 },
-        { 32058, 32079, 32076, 32086, 32115, 32127, -1 },
-        { 32059, 32140, 32079, 32068, 32077, 32106, -1 },
-        { 32060, 32074, 32136, 32069, 32139, 32129, -1 },
-        { 32061, 32069, 32088, 32139, 32140, 32130, -1 },
-        { 32062, 32081, 32087, 32071, 32131, 32131, -1 },
-        { 32063, 32090, 32085, 32081, 32091, 32132, -1 }
+        { VAG_BLFLY11, VAG_BLFLY44, VAG_BLFLY84, VAG_BLFLY79H, VAG_BLFLY72, VAG_BLFLY76, -1 },
+        { VAG_BLFLY12, VAG_BLFLY56, VAG_BLFLY63, VAG_BLFLY78H, VAG_BLFLY99, VAG_BLFLY82H, -1 },
+        { VAG_BLFLY13, VAG_BLFLY79H, VAG_BLFLY33, VAG_BLFLY43, VAG_BLFLY73, VAG_BLFLY83, -1 },
+        { VAG_BLFLY14, VAG_BLFLY37, VAG_BLFLY34, VAG_BLFLY44, VAG_BLFLY74, VAG_BLFLY84, -1 },
+        { VAG_BLFLY15, VAG_BLFLY97, VAG_BLFLY37, VAG_BLFLY25, VAG_BLFLY35, VAG_BLFLY65, -1 },
+        { VAG_BLFLY16, VAG_BLFLY32, VAG_BLFLY93, VAG_BLFLY26, VAG_BLFLY96, VAG_BLFLY86, -1 },
+        { VAG_BLFLY17, VAG_BLFLY26, VAG_BLFLY46, VAG_BLFLY96, VAG_BLFLY97, VAG_BLFLY87, -1 },
+        { VAG_BLFLY18, VAG_BLFLY39, VAG_BLFLY45, VAG_BLFLY28, VAG_BLFLY88, VAG_BLFLY88, -1 },
+        { VAG_BLFLY19, VAG_BLFLY48, VAG_BLFLY43, VAG_BLFLY39, VAG_BLFLY49, VAG_BLFLY89, -1 }
     },
     {
-        { 32064, 32065, 32067, 32070, -1 },
-        { 32065, 32067, 32070, 32071, 32064, -1 },
-        { 32066, 32067, 32070, 32071, 32065, -1 },
-        { 32067, 32065, 32070, 32071, -1 },
-        { 32068, 32070, 32071, 32064, 32067, -1 },
-        { 32069, 32071, 32065, 32067, 32070, -1 },
-        { 32070, 32069, 32064, 32067, 32071, -1 },
-        { 32071, 32072, 32069, 32066, 32064, -1 },
-        { 32072, 32071, 32067, 32064, 32065, -1 }
+        { VAG_BLFLY21, VAG_BLFLY22, VAG_BLFLY24, VAG_BLFLY27, -1 },
+        { VAG_BLFLY22, VAG_BLFLY24, VAG_BLFLY27, VAG_BLFLY28, VAG_BLFLY21, -1 },
+        { VAG_BLFLY23, VAG_BLFLY24, VAG_BLFLY27, VAG_BLFLY28, VAG_BLFLY22, -1 },
+        { VAG_BLFLY24, VAG_BLFLY22, VAG_BLFLY27, VAG_BLFLY28, -1 },
+        { VAG_BLFLY25, VAG_BLFLY27, VAG_BLFLY28, VAG_BLFLY21, VAG_BLFLY24, -1 },
+        { VAG_BLFLY26, VAG_BLFLY28, VAG_BLFLY22, VAG_BLFLY24, VAG_BLFLY27, -1 },
+        { VAG_BLFLY27, VAG_BLFLY26, VAG_BLFLY21, VAG_BLFLY24, VAG_BLFLY28, -1 },
+        { VAG_BLFLY28, VAG_BLFLY29, VAG_BLFLY26, VAG_BLFLY23, VAG_BLFLY21, -1 },
+        { VAG_BLFLY29, VAG_BLFLY28, VAG_BLFLY24, VAG_BLFLY21, VAG_BLFLY22, -1 }
     },
     {
-        { 32073, 32070, 32067, 32064, 32065, -1 },
-        { 32074, 32075, 32066, 32067, 32064, -1 },
-        { 32075, 32064, 32065, 32070, 32067, -1 },
-        { 32076, 32074, 32077, 32079, 32080, -1 },
-        { 32077, 32079, 32076, 32074, 32073, -1 },
-        { 32078, 32079, 32074, 32073, 32071, -1 },
-        { 32079, 32078, 32074, 32073, 32069, -1 },
-        { 32080, 32081, 32079, 32074, 32073, -1 },
-        { 32081, 32080, 32074, 32079, 32073, -1 }
+        { VAG_BLFLY31, VAG_BLFLY27, VAG_BLFLY24, VAG_BLFLY21, VAG_BLFLY22, -1 },
+        { VAG_BLFLY32, VAG_BLFLY33, VAG_BLFLY23, VAG_BLFLY24, VAG_BLFLY21, -1 },
+        { VAG_BLFLY33, VAG_BLFLY21, VAG_BLFLY22, VAG_BLFLY27, VAG_BLFLY24, -1 },
+        { VAG_BLFLY34, VAG_BLFLY32, VAG_BLFLY35, VAG_BLFLY37, VAG_BLFLY38, -1 },
+        { VAG_BLFLY35, VAG_BLFLY37, VAG_BLFLY34, VAG_BLFLY32, VAG_BLFLY31, -1 },
+        { VAG_BLFLY36, VAG_BLFLY37, VAG_BLFLY32, VAG_BLFLY31, VAG_BLFLY28, -1 },
+        { VAG_BLFLY37, VAG_BLFLY36, VAG_BLFLY32, VAG_BLFLY31, VAG_BLFLY26, -1 },
+        { VAG_BLFLY38, VAG_BLFLY39, VAG_BLFLY37, VAG_BLFLY32, VAG_BLFLY31, -1 },
+        { VAG_BLFLY39, VAG_BLFLY38, VAG_BLFLY32, VAG_BLFLY37, VAG_BLFLY31, -1 }
     },
     {
-        { 32083, 32087, 32096, 32058, 32119, 32121, -1 },
-        { 32084, 32083, 32087, 32100, 32096, -1 },
-        { 32085, 32087, 32084, 32083, 32086, -1 },
-        { 32086, 32083, 32084, 32087, 32098, -1 },
-        { 32087, 32095, 32084, 32083, 32099, -1 },
-        { 32088, 32089, 32099, 32100, 32083, -1 },
-        { 32089, 32088, 32100, 32099, 32084, -1 },
-        { 32090, 32091, 32087, 32084, 32083, -1 },
-        { 32091, 32090, 32099, 32100, 32083, -1 }
+        { VAG_BLFLY41, VAG_BLFLY45, VAG_BLFLY55, VAG_BLFLY14, VAG_BLFLY78H, VAG_BLFLY79H, -1 },
+        { VAG_BLFLY42, VAG_BLFLY41, VAG_BLFLY45, VAG_BLFLY59, VAG_BLFLY55, -1 },
+        { VAG_BLFLY43, VAG_BLFLY45, VAG_BLFLY42, VAG_BLFLY41, VAG_BLFLY44, -1 },
+        { VAG_BLFLY44, VAG_BLFLY41, VAG_BLFLY42, VAG_BLFLY45, VAG_BLFLY57, -1 },
+        { VAG_BLFLY45, VAG_BLFLY54, VAG_BLFLY42, VAG_BLFLY41, VAG_BLFLY58, -1 },
+        { VAG_BLFLY46, VAG_BLFLY47, VAG_BLFLY58, VAG_BLFLY59, VAG_BLFLY41, -1 },
+        { VAG_BLFLY47, VAG_BLFLY46, VAG_BLFLY59, VAG_BLFLY58, VAG_BLFLY42, -1 },
+        { VAG_BLFLY48, VAG_BLFLY49, VAG_BLFLY45, VAG_BLFLY42, VAG_BLFLY41, -1 },
+        { VAG_BLFLY49, VAG_BLFLY48, VAG_BLFLY58, VAG_BLFLY59, VAG_BLFLY41, -1 }
     },
     {
-        { 32092, 32093, 32096, 32086, 32087, -1 },
-        { 32093, 32092, 32094, 32096, 32099, -1 },
-        { 32094, 32097, 32098, 32093, 32084, -1 },
-        { 32095, 32093, 32092, 32100, 32099, -1 },
-        { 32096, 32095, 32100, 32097, 32098, -1 },
-        { 32097, 32092, 32100, 32115, 32098, -1 },
-        { 32098, 32100, 32092, 32093, 32094, -1 },
-        { 32099, 32094, 32098, 32093, 32097, -1 },
-        { 32100, 32099, 32098, 32093, 32092, -1 }
+        { VAG_BLFLY51, VAG_BLFLY52, VAG_BLFLY55, VAG_BLFLY44, VAG_BLFLY45, -1 },
+        { VAG_BLFLY52, VAG_BLFLY51, VAG_BLFLY53, VAG_BLFLY55, VAG_BLFLY58, -1 },
+        { VAG_BLFLY53, VAG_BLFLY56, VAG_BLFLY57, VAG_BLFLY52, VAG_BLFLY42, -1 },
+        { VAG_BLFLY54, VAG_BLFLY52, VAG_BLFLY51, VAG_BLFLY59, VAG_BLFLY58, -1 },
+        { VAG_BLFLY55, VAG_BLFLY54, VAG_BLFLY59, VAG_BLFLY56, VAG_BLFLY57, -1 },
+        { VAG_BLFLY56, VAG_BLFLY51, VAG_BLFLY59, VAG_BLFLY74, VAG_BLFLY57, -1 },
+        { VAG_BLFLY57, VAG_BLFLY59, VAG_BLFLY51, VAG_BLFLY52, VAG_BLFLY53, -1 },
+        { VAG_BLFLY58, VAG_BLFLY53, VAG_BLFLY57, VAG_BLFLY52, VAG_BLFLY56, -1 },
+        { VAG_BLFLY59, VAG_BLFLY58, VAG_BLFLY57, VAG_BLFLY52, VAG_BLFLY51, -1 }
     },
     {
-        { 32101, 32102, 32106, 32109, 32085, -1 },
-        { 32102, 32101, 32104, 32107, 32109, -1 },
-        { 32104, 32102, 32101, 32109, 32107, -1 },
-        { 32105, 32090, 32091, 32106, 32101, -1 },
-        { 32106, 32105, 32101, 32090, 32063, -1 },
-        { 32107, 32108, 32102, 32101, 32110, -1 },
-        { 32108, 32105, 32101, 32106, -1 },
-        { 32109, 32104, 32102, 32101, 32107, -1 },
-        { 32110, 32109, 32102, 32104, 32101, -1 }
+        { VAG_BLFLY61, VAG_BLFLY62H, VAG_BLFLY65, VAG_BLFLY68, VAG_BLFLY43, -1 },
+        { VAG_BLFLY62H, VAG_BLFLY61, VAG_BLFLY63, VAG_BLFLY66, VAG_BLFLY68, -1 },
+        { VAG_BLFLY63, VAG_BLFLY62H, VAG_BLFLY61, VAG_BLFLY68, VAG_BLFLY66, -1 },
+        { VAG_BLFLY64, VAG_BLFLY48, VAG_BLFLY49, VAG_BLFLY65, VAG_BLFLY61, -1 },
+        { VAG_BLFLY65, VAG_BLFLY64, VAG_BLFLY61, VAG_BLFLY48, VAG_BLFLY19, -1 },
+        { VAG_BLFLY66, VAG_BLFLY67, VAG_BLFLY62H, VAG_BLFLY61, VAG_BLFLY69, -1 },
+        { VAG_BLFLY67, VAG_BLFLY64, VAG_BLFLY61, VAG_BLFLY65, -1 },
+        { VAG_BLFLY68, VAG_BLFLY63, VAG_BLFLY62H, VAG_BLFLY61, VAG_BLFLY66, -1 },
+        { VAG_BLFLY69, VAG_BLFLY68, VAG_BLFLY62H, VAG_BLFLY63, VAG_BLFLY61, -1 }
     },
     {
-        { 32111, 32091, 32130, 32121, 32110, -1 },
-        { 32113, 32111, 32121, 32109, 32091, -1 },
-        { 32114, 32090, 32091, 32111, 32118, -1 },
-        { 32115, 32115, 32118, 32121, 32111, -1 },
-        { 32116, 32090, 32111, 32118, 32119, -1 },
-        { 32117, 32118, 32111, 32104, 32121, -1 },
-        { 32118, 32111, 32121, 32119, 32117, -1 },
-        { 32119, 32121, 32118, 32111, 32104, -1 },
-        { 32121, 32111, 32118, 32104, -1 }
+        { VAG_BLFLY71, VAG_BLFLY49, VAG_BLFLY87, VAG_BLFLY79H, VAG_BLFLY69, -1 },
+        { VAG_BLFLY72, VAG_BLFLY71, VAG_BLFLY79H, VAG_BLFLY68, VAG_BLFLY49, -1 },
+        { VAG_BLFLY73, VAG_BLFLY48, VAG_BLFLY49, VAG_BLFLY71, VAG_BLFLY77, -1 },
+        { VAG_BLFLY74, VAG_BLFLY74, VAG_BLFLY77, VAG_BLFLY79H, VAG_BLFLY71, -1 },
+        { VAG_BLFLY75, VAG_BLFLY48, VAG_BLFLY71, VAG_BLFLY77, VAG_BLFLY78H, -1 },
+        { VAG_BLFLY76, VAG_BLFLY77, VAG_BLFLY71, VAG_BLFLY63, VAG_BLFLY79H, -1 },
+        { VAG_BLFLY77, VAG_BLFLY71, VAG_BLFLY79H, VAG_BLFLY78H, VAG_BLFLY76, -1 },
+        { VAG_BLFLY78H, VAG_BLFLY79H, VAG_BLFLY77, VAG_BLFLY71, VAG_BLFLY63, -1 },
+        { VAG_BLFLY79H, VAG_BLFLY71, VAG_BLFLY77, VAG_BLFLY63, -1 }
     },
     {
-        { 32123, 32128, 32130, 32127, 32088, -1 },
-        { 32124, 32121, 32123, 32127, 32118, -1 },
-        { 32126, 32124, 32123, 32132, 32127, -1 },
-        { 32127, 32128, 32123, 32132, 32130, -1 },
-        { 32128, 32127, 32123, 32130, 32132, -1 },
-        { 32129, 32132, 32123, 32127, 32130, -1 },
-        { 32130, 32129, 32123, 32131, 32132, -1 },
-        { 32131, 32132, 32123, 32130, 32126, -1 },
-        { 32132, 32127, 32123, 32131, 32130, -1 }
+        { VAG_BLFLY81, VAG_BLFLY85, VAG_BLFLY87, VAG_BLFLY84, VAG_BLFLY46, -1 },
+        { VAG_BLFLY82H, VAG_BLFLY79H, VAG_BLFLY81, VAG_BLFLY84, VAG_BLFLY77, -1 },
+        { VAG_BLFLY83, VAG_BLFLY82H, VAG_BLFLY81, VAG_BLFLY89, VAG_BLFLY84, -1 },
+        { VAG_BLFLY84, VAG_BLFLY85, VAG_BLFLY81, VAG_BLFLY89, VAG_BLFLY87, -1 },
+        { VAG_BLFLY85, VAG_BLFLY84, VAG_BLFLY81, VAG_BLFLY87, VAG_BLFLY89, -1 },
+        { VAG_BLFLY86, VAG_BLFLY89, VAG_BLFLY81, VAG_BLFLY84, VAG_BLFLY87, -1 },
+        { VAG_BLFLY87, VAG_BLFLY86, VAG_BLFLY81, VAG_BLFLY88, VAG_BLFLY89, -1 },
+        { VAG_BLFLY88, VAG_BLFLY89, VAG_BLFLY81, VAG_BLFLY87, VAG_BLFLY83, -1 },
+        { VAG_BLFLY89, VAG_BLFLY84, VAG_BLFLY81, VAG_BLFLY88, VAG_BLFLY87, -1 }
     },
     {
-        { 32133, 32139, 32129, 32136, 32113, -1 },
-        { 32134, 32136, 32140, 32133, 32142, -1 },
-        { 32136, 32134, 32139, 32133, 32142, -1 },
-        { 32137, 32138, 32133, 32140, 32142, -1 },
-        { 32138, 32137, 32140, 32133, 32139, -1 },
-        { 32139, 32140, 32136, 32133, 32104, -1 },
-        { 32140, 32104, 32133, 32136, -1 },
-        { 32141, 32142, 32133, 32137, 32138, -1 },
-        { 32142, 32141, 32140, 32133, 32137, -1 }
+        { VAG_BLFLY91, VAG_BLFLY96, VAG_BLFLY86, VAG_BLFLY93, VAG_BLFLY72, -1 },
+        { VAG_BLFLY92H, VAG_BLFLY93, VAG_BLFLY97, VAG_BLFLY91, VAG_BLFLY99, -1 },
+        { VAG_BLFLY93, VAG_BLFLY92H, VAG_BLFLY96, VAG_BLFLY91, VAG_BLFLY99, -1 },
+        { VAG_BLFLY94, VAG_BLFLY95, VAG_BLFLY91, VAG_BLFLY97, VAG_BLFLY99, -1 },
+        { VAG_BLFLY95, VAG_BLFLY94, VAG_BLFLY97, VAG_BLFLY91, VAG_BLFLY96, -1 },
+        { VAG_BLFLY96, VAG_BLFLY97, VAG_BLFLY93, VAG_BLFLY91, VAG_BLFLY63, -1 },
+        { VAG_BLFLY97, VAG_BLFLY63, VAG_BLFLY91, VAG_BLFLY93, -1 },
+        { VAG_BLFLY98, VAG_BLFLY99, VAG_BLFLY91, VAG_BLFLY94, VAG_BLFLY95, -1 },
+        { VAG_BLFLY99, VAG_BLFLY98, VAG_BLFLY97, VAG_BLFLY91, VAG_BLFLY94, -1 }
     }
 };
-static int j8_specialbound[] = { 32021, 32022, 32023, 32024, 32026 };
-static int j8_bound[] = { 32027, 32028, 32029, 32030, 32031, 32032, 32033 };
+static int j8_specialbound[] = { VAG_BLBND01, VAG_BLBND02, VAG_BLBND04, VAG_BLBND05, VAG_BLBND06 };
+static int j8_bound[] = {
+    VAG_BLBND07, VAG_BLBND08, VAG_BLBND09, VAG_BLBND10, VAG_BLBND11, VAG_BLBND12, VAG_BLBND13
+};
 static int j8_fareway[3][3] = {    // where on the fairway it bounced and where it stops: see gsnd_CheckFarewayPos
-    { 32035, 32036, 32037 },
-    { 32039, 32040, 32041 },
-    { 32043, 32044, 32045 }
+    { VAG_BLBND15, VAG_BLBND16, VAG_BLBND17 },
+    { VAG_BLBND19, VAG_BLBND20, VAG_BLBND21 },
+    { VAG_BLBND23, VAG_BLBND24, VAG_BLBND25 }
 };
 static int j8_green[3][3] = {    // how far from the pin it bounced and stops
-    { 32046, 32047, 32048 },
-    { 32049, 32050, 32051 },
-    { 32052, 32053, 32054 }
+    { VAG_BLBND26, VAG_BLBND27, VAG_BLBND28 },
+    { VAG_BLBND29, VAG_BLBND30, VAG_BLBND31 },
+    { VAG_BLBND32, VAG_BLBND33, VAG_BLBND34 }
 };
 static int j9_aproach[5][4] = {
-    { 32001, 32002, 32003, 32004 },
-    { 32005, 32006, 32007, 32008 },
-    { 32009, 32010, 32011, 32012 },
-    { 32013, 32014, 32015, 32016 },
-    { 32017, 32018, 32019, 32020 }
+    { VAG_APROC11, VAG_APROC12, VAG_APROC13, VAG_APROC14 },
+    { VAG_APROC21, VAG_APROC22, VAG_APROC23, VAG_APROC24 },
+    { VAG_APROC31, VAG_APROC32, VAG_APROC33, VAG_APROC34 },
+    { VAG_APROC41, VAG_APROC42, VAG_APROC43, VAG_APROC44 },
+    { VAG_APROC51, VAG_APROC52, VAG_APROC53, VAG_APROC54 }
 };
 static int j10_patting[5][4] = {
-    { 32229, 32230, 32232, 32233 },
-    { 32234, 32235, 32236, 32237 },
-    { 32238, 32239, 32240, 32241 },
-    { 32242, 32243, 32244, 32245 },
-    { 32246, 32247, 32248, 32249 }
+    { VAG_PATTN11, VAG_PATTN12, VAG_PATTN13, VAG_PATTN14 },
+    { VAG_PATTN21, VAG_PATTN22, VAG_PATTN23, VAG_PATTN24 },
+    { VAG_PATTN31, VAG_PATTN32, VAG_PATTN33, VAG_PATTN34 },
+    { VAG_PATTN41, VAG_PATTN42, VAG_PATTN43, VAG_PATTN44 },
+    { VAG_PATTN51, VAG_PATTN52, VAG_PATTN53, VAG_PATTN54 }
 };
 static int j11_cupin[5][4] = {
-    { 32149, 32150, 32151, 32152 },
-    { 32154, 32155, 32156, 32157 },
-    { 32158, 32159, 32160, 32161 },
-    { 32162, 32163, 32165, 32167 },
-    { 32168, 32170, 32171, 32173 }
+    { VAG_CUPIN11, VAG_CUPIN12, VAG_CUPIN13, VAG_CUPIN14H },
+    { VAG_CUPIN21, VAG_CUPIN22, VAG_CUPIN23, VAG_CUPIN24 },
+    { VAG_CUPIN31, VAG_CUPIN32, VAG_CUPIN33, VAG_CUPIN34 },
+    { VAG_CUPIN41, VAG_CUPIN42H, VAG_CUPIN43H, VAG_CUPIN44 },
+    { VAG_CUPIN51H, VAG_CUPIN52, VAG_CUPIN53H, VAG_CUPIN54 }
 };
-static int j12_tipin[] = { 32143, 32144, 32145, 32146, 32147, 32148 };
+static int j12_tipin[] = { VAG_CHIPN1, VAG_CHIPN2, VAG_CHIPN3, VAG_CHIPN4, VAG_CHIPN5, VAG_CHIPN6 };
 static int j13_result[2][7][5] = {
     {
-        { 32257, 32260, 32260, 32260, 32260 },
-        { 32258, 32260, 32261, 32263, 32265 },
-        { 32267, 32269, 32270, 32271, 32273 },
-        { 32275, 32277, 32278, 32280, 32282 },
-        { 32284, 32285, 32287, 32289, 32291 },
-        { 32293, 32295, 32287, 32297, 32299 },
-        { 32301, 32302, 32304, 32306, 32308 }
+        { VAG_RESLT11, VAG_RESLT22, VAG_RESLT22, VAG_RESLT22, VAG_RESLT22 },
+        { VAG_RESLT21H, VAG_RESLT22, VAG_RESLT23H, VAG_RESLT24H, VAG_RESLT25H },
+        { VAG_RESLT31H, VAG_RESLT32, VAG_RESLT33, VAG_RESLT34H, VAG_RESLT35H },
+        { VAG_RESLT41, VAG_RESLT42, VAG_RESLT43H, VAG_RESLT44H, VAG_RESLT45H },
+        { VAG_RESLT51, VAG_RESLT52H, VAG_RESLT53H, VAG_RESLT54H, VAG_RESLT55H },
+        { VAG_RESLT61H, VAG_RESLT62H, VAG_RESLT53H, VAG_RESLT64H, VAG_RESLT65H },
+        { VAG_RESLT71, VAG_RESLT72H, VAG_RESLT73H, VAG_RESLT74H, VAG_RESLT75H }
     },
     {
-        { 32310, 32312, 32312, 32312, 32312 },
-        { 32312, 32312, 32329, 32329, 32313 },
-        { 32312, 32315, 32317, 32317, 32318 },
-        { 32320, 32322, 32324, 32324, 32325 },
-        { 32326, 32327, 32329, 32329, 32330 },
-        { 32332, 32333, 32335, 32337, 32339 },
-        { 32340, 32302, 32341, 32343, 32345 }
+        { VAG_RESLT81H, VAG_RESLT91, VAG_RESLT91, VAG_RESLT91, VAG_RESLT91 },
+        { VAG_RESLT91, VAG_RESLT91, VAG_RESLTC3, VAG_RESLTC3, VAG_RESLT95H },
+        { VAG_RESLT91, VAG_RESLTA2H, VAG_RESLTA3, VAG_RESLTA3, VAG_RESLTA5H },
+        { VAG_RESLTB1H, VAG_RESLTB2H, VAG_RESLTB3, VAG_RESLTB3, VAG_RESLTB5 },
+        { VAG_RESLTC1, VAG_RESLTC2H, VAG_RESLTC3, VAG_RESLTC3, VAG_RESLTC5H },
+        { VAG_RESLTD1, VAG_RESLTD2H, VAG_RESLTD3H, VAG_RESLTD4H, VAG_RESLTD5 },
+        { VAG_RESLTE1, VAG_RESLT72H, VAG_RESLTE3H, VAG_RESLTE4H, VAG_RESLTE5H }
     }
 };
-static int j14_line[] = { 32174, 32175, 32176, 32177 };
-BOOL JikkyoPlayTbl[3];    // [2]: the remark on where the ball comes down is still to come
+static int j14_line[] = { VAG_GLINE1, VAG_GLINE2, VAG_GLINE3, VAG_GLINE4 };
+BOOL JikkyoPlayTbl[JK_NUM];    // [2]: the remark on where the ball comes down is still to come
 static int gsnd_jik_holenum;
 static int prevDist_rest;    // the distance to the pin before the shot
 static int gPlaynum;         // PlayerData.no of the one who plays
@@ -390,7 +400,7 @@ void gsnd_JikkyoPlayCheckInit(void)
 {
     int i;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < JK_NUM; i++) {
         JikkyoPlayTbl[i] = 1;
     }
 }
@@ -454,7 +464,7 @@ void GSND_JikkyoRequest(int vagnum)
     int tmp;    // unused in the original as well: the debug info lists it and the stack frame has room for it
     static int j = 0;    // counts the requests; nothing reads it
 
-    if (gPlaynum == 2 || gPlaynum == 5) {
+    if (gPlaynum == GOLF_PLAYER_REIKO || gPlaynum == GOLF_PLAYER_LILY) {
         for (i = 0; convHe2She[i][0] != -1; i++) {
             if (convHe2She[i][0] == vagnum) {
                 vagnum = convHe2She[i][1];
@@ -521,7 +531,9 @@ void gsnd_JikkyoCourse(int course, int hole)
     }
 }
 
-static int windChara = 0;
+enum { J_WIND_FOLLOW, J_WIND_AGAINST, J_WIND_RIGHT, J_WIND_LEFT };
+
+static int windChara = J_WIND_FOLLOW;
 
 /*
 ================
@@ -545,14 +557,14 @@ void gsnd_JikkyoWind(int wind_dir, float wind_pow)
 
     theta = windtheta;
     if (abs((int) theta) < 45) {
-        windChara = 0;
+        windChara = J_WIND_FOLLOW;
     } else if (abs((int) theta) < 135) {
-        windChara = 1;
+        windChara = J_WIND_AGAINST;
     } else if (abs((int) theta) > 45 && abs((int) theta) < 135) {
         if (abs((int) (windtheta + 90.0f)) > 90) {
-            windChara = 2;
+            windChara = J_WIND_RIGHT;
         } else {
-            windChara = 3;
+            windChara = J_WIND_LEFT;
         }
     } else {
         windChara = -1;
@@ -585,7 +597,7 @@ void GSND_JikkyoImpact(Plyr *plyr, float pre_dist, int wind_dir, float wind_pow)
     VAG_CueClear();
 
     gsnd_JikkyoPlayCheckInit();
-    JikkyoPlayTbl[1] = 0;
+    JikkyoPlayTbl[JK_IMPACT] = 0;
 
     GSND_JikkyoRequest(-16);    // a pause
 
@@ -637,12 +649,12 @@ void GSND_JikkyoImpact(Plyr *plyr, float pre_dist, int wind_dir, float wind_pow)
         if (plyr->swing.best_shot == 2) {
             vagnum = 32228;
         } else {
-            vagnum = gsnd_JGetIndexCheckTrigger(j6_impact[topposi][clublate], 0);
+            vagnum = gsnd_JGetIndexCheckTrigger(j6_impact[topposi][clublate], J_CHECK_IMPACT);
         }
 
         GSND_JikkyoRequest(vagnum);
 
-        if (prevDist_rest > 200 && plyr->ball.dist > 180.0f && plyr->ball.stop_attr == ATTR_FAIRWAY) {
+        if (prevDist_rest > 200 && plyr->ball.dist > 180.0f && plyr->ball.stop_attr == L_FAIRWAY) {
             gsnd_JikkyoFlying(plyr, 0, wind_dir, wind_pow);
         }
     } else {
@@ -670,37 +682,37 @@ void gsnd_JikkyoFlying(Plyr *plyr, int ball, int wind_dir, float wind_pow)
     printf("---gsnd_JikkyoFlying--- ball[%d]\n", ball);
 
     if (fabs(plyr->swing.wind_dir) <= 45.0) {
-        windDir = 0;
+        windDir = J_WIND_FOLLOW;
     } else if (fabs(plyr->swing.wind_dir) >= 135.0) {
-        windDir = 1;
+        windDir = J_WIND_AGAINST;
     } else if (plyr->swing.wind_dir > 0.0f) {
-        windDir = 3;
+        windDir = J_WIND_LEFT;
     } else if (plyr->swing.wind_dir < 0.0f) {
-        windDir = 2;
+        windDir = J_WIND_RIGHT;
     }
 
     if (wind_pow < 3.0f) {
         w = 0;
     } else if (wind_pow < 11.0f) {
-        if (windDir == 1) {
+        if (windDir == J_WIND_AGAINST) {
             w = 2;
-        } else if (windDir == 0) {
+        } else if (windDir == J_WIND_FOLLOW) {
             w = 4;
-        } else if (windDir == 2) {
+        } else if (windDir == J_WIND_RIGHT) {
             w = 6;
-        } else if (windDir == 3) {
+        } else if (windDir == J_WIND_LEFT) {
             w = 8;
         } else {
             w = -1;
         }
     } else {
-        if (windDir == 1) {
+        if (windDir == J_WIND_AGAINST) {
             w = 1;
-        } else if (windDir == 0) {
+        } else if (windDir == J_WIND_FOLLOW) {
             w = 3;
-        } else if (windDir == 2) {
+        } else if (windDir == J_WIND_RIGHT) {
             w = 5;
-        } else if (windDir == 3) {
+        } else if (windDir == J_WIND_LEFT) {
             w = 7;
         } else {
             w = -1;
@@ -710,31 +722,31 @@ void gsnd_JikkyoFlying(Plyr *plyr, int ball, int wind_dir, float wind_pow)
     shotType = plyr->swing.shot_type;
 
     switch (shotType) {
-    case SHOT_ST:
+    case BALL_STRAIGHT:
         ball = 0;
         break;
-    case SHOT_DR:
+    case BALL_DRAW:
         if (gsnd_jik_holenum % 2) {
             ball = 5;
         } else {
             ball = 6;
         }
         break;
-    case SHOT_FD:
+    case BALL_FADE:
         if (gsnd_jik_holenum % 2) {
             ball = 8;
         } else {
             ball = 7;
         }
         break;
-    case SHOT_HI:
+    case BALL_HIGH:
         if (gsnd_jik_holenum % 2) {
             ball = 1;
         } else {
             ball = 2;
         }
         break;
-    case SHOT_LO:
+    case BALL_LOW:
         if (gsnd_jik_holenum % 2) {
             ball = 4;
         } else {
@@ -744,7 +756,7 @@ void gsnd_JikkyoFlying(Plyr *plyr, int ball, int wind_dir, float wind_pow)
     }
 
     if (w >= 0) {
-        vagnum = gsnd_JGetIndexCheckTrigger(j7_flying[ball][w], 1);
+        vagnum = gsnd_JGetIndexCheckTrigger(j7_flying[ball][w], J_CHECK_FLYING);
         GSND_JikkyoRequest(vagnum);
     }
 }
@@ -782,7 +794,7 @@ int gsnd_JGetIndexSpecialBound(Ball *pBall)
     if (pBall->bound_cnt == 1) {
         if (ref > 0.3f) {
             vagnum = j8_specialbound[2];
-        } else if (pBall->attr == ATTR_FAIRWAY || pBall->attr == ATTR_GREENEDGE) {
+        } else if (pBall->attr == L_FAIRWAY || pBall->attr == L_GREENEDGE) {
             if (inc < 0.8f) {
                 vagnum = j8_specialbound[4];
             } else if (inc < 0.9f) {
@@ -821,7 +833,7 @@ int gsnd_CheckFarewayPos(MagVec *pos, Ball *pBall)
 
     tmpcls = NULL;
 
-    if (CLS_GetPointAttrXZ(tmpcls, pos) != ATTR_FAIRWAY) {
+    if (CLS_GetPointAttrXZ(tmpcls, pos) != L_FAIRWAY) {
         return -1;
     }
 
@@ -830,7 +842,7 @@ int gsnd_CheckFarewayPos(MagVec *pos, Ball *pBall)
     tmp.x = pos->x;
     tmp.y = pos->y;
     tmp.z = pos->z;
-    while (CLS_GetPointAttrXZ(tmpcls, &tmp) == ATTR_FAIRWAY) {
+    while (CLS_GetPointAttrXZ(tmpcls, &tmp) == L_FAIRWAY) {
         right += 1.0f;
         tmp.x += 1.0f;
         tmp.z += katamuki;
@@ -839,7 +851,7 @@ int gsnd_CheckFarewayPos(MagVec *pos, Ball *pBall)
     tmp.x = pos->x;
     tmp.y = pos->y;
     tmp.z = pos->z;
-    while (CLS_GetPointAttrXZ(tmpcls, &tmp) == ATTR_FAIRWAY) {
+    while (CLS_GetPointAttrXZ(tmpcls, &tmp) == L_FAIRWAY) {
         left += 1.0f;
         tmp.x -= 1.0f;
         tmp.z -= katamuki;
@@ -869,7 +881,7 @@ int gsnd_JGetIndexFareway2Fareway(Ball *pBall)
     int jTeishiichi = -1;
     int vagnum = -1;
 
-    if (pBall->drop_attr == ATTR_FAIRWAY) {
+    if (pBall->drop_attr == L_FAIRWAY) {
         jBoundichi = gsnd_CheckFarewayPos(&pBall->drop_p, pBall);
         jTeishiichi = gsnd_CheckFarewayPos(&pBall->stop_p, pBall);
         printf("---gsnd_JGetIndexFareway2Fareway--- drop[%d] stop[%d]\n", jBoundichi, jTeishiichi);
@@ -936,59 +948,59 @@ void GSND_JikkyoBound(Ball *pBall, Plyr *plyr)
     int attr;
     int attr2;
 
-    if (JikkyoPlayTbl[2] == 0) {
+    if (JikkyoPlayTbl[JK_BOUND] == 0) {
         return;
     }
 
     attr2 = pBall->stop_attr;
     attr = pBall->attr;
 
-    if (pBall->shot_attr == ATTR_GREEN || plyr->swing.club == CLUB_PUTTER) {
+    if (pBall->shot_attr == L_GREEN || plyr->swing.club == CLUB_PUTTER) {
         return;
     }
 
     vagnum = gsnd_JGetIndexSpecialBound(pBall);
-    if (vagnum != -1 && pBall->drop_attr != ATTR_GREEN) {
-        JikkyoPlayTbl[2] = 0;
+    if (vagnum != -1 && pBall->drop_attr != L_GREEN) {
+        JikkyoPlayTbl[JK_BOUND] = 0;
     } else if (UTL_GetDistance(&pBall->p, &pBall->stop_p) < 3.0f) {
-        JikkyoPlayTbl[2] = 0;
+        JikkyoPlayTbl[JK_BOUND] = 0;
 
         if (prevDist_rest <= 60.0f) {
             GSND_JikkyoAproach(pBall, plyr);
         } else {
             switch (attr2) {
-            case ATTR_FAIRWAY:
+            case L_FAIRWAY:
                 vagnum = gsnd_JGetIndexFareway2Fareway(pBall);
                 break;
-            case ATTR_GREEN:
-            case ATTR_FLAG:
+            case L_GREEN:
+            case L_FLAG:
                 vagnum = gsnd_JGetIndexGreen2Green(pBall);
                 break;
-            case ATTR_BRIDGE:
-            case ATTR_ROCK:
+            case L_BRIDGE:
+            case L_ROCK:
                 vagnum = j8_bound[2];
                 break;
-            case ATTR_FAIRWAYEDGE:
+            case L_FAIRWAYEDGE:
                 break;
-            case ATTR_ROUGH:
+            case L_ROUGH:
                 if (attr == attr2) {
                     vagnum = j8_bound[1];
                 } else {
                     vagnum = j8_bound[0];
                 }
                 break;
-            case ATTR_PONDS:
-            case ATTR_PONDB:
-            case ATTR_WATER:
+            case L_PONDS:
+            case L_PONDB:
+            case L_WATER:
                 vagnum = j8_bound[3];
                 break;
-            case ATTR_BUNKER:
+            case L_BUNKER:
                 vagnum = j8_bound[4];
                 break;
-            case ATTR_GREENEDGE:
+            case L_GREENEDGE:
                 vagnum = j8_bound[5];
                 break;
-            case ATTR_ROAD:
+            case L_ROAD:
                 vagnum = j8_bound[6];
                 break;
             default:
@@ -999,7 +1011,7 @@ void GSND_JikkyoBound(Ball *pBall, Plyr *plyr)
 
     if (vagnum != -1) {
         GSND_JikkyoRequest(vagnum);
-        JikkyoPlayTbl[2] = 0;
+        JikkyoPlayTbl[JK_BOUND] = 0;
     }
 }
 
@@ -1024,7 +1036,7 @@ void GSND_JikkyoAproach(Ball *pBall, Plyr *plyr)
     meterDist = UTL_GetDistanceXZ(&pBall->stop_p, &pBall->target);
     y = (int) plyr->swing.hitpos.y;
 
-    if (attr != ATTR_GREEN && attr != ATTR_FLAG) {
+    if (attr != L_GREEN && attr != L_FLAG) {
         dist = 3;
     } else {
         if (meterDist < 2.0f) {
@@ -1215,7 +1227,7 @@ void GSND_JikkyoCupin(Plyr *plyr, int kitei, int score)
         kyori = 3;
     }
 
-    if (plyr->swing.ball.shot_attr != ATTR_GREEN) {
+    if (plyr->swing.ball.shot_attr != L_GREEN) {
         GSND_JikkyoTipin(plyr, 0, kitei, score);
     } else {
         vagnum = j11_cupin[keisha][kyori];

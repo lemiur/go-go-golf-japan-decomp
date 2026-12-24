@@ -233,15 +233,15 @@ void game_EfcInitEffect(GameInfo *game)
     memset(efc_prim, 0, sizeof(efc_prim));
 
     switch (game->cur_plyr->ball.shot_attr) {
-    case ATTR_BUNKER:
+    case L_BUNKER:
         raster = b_raster;
         efc_grd_flag = 1;
         for (i = 0; i < 100; i++) {
             init_bunker_poly(game, &efc_prim[i]);
         }
         break;
-    case ATTR_ROUGH:
-    case ATTR_FOREST:
+    case L_ROUGH:
+    case L_FOREST:
         raster = r_raster;
         efc_grd_flag = 1;
         for (i = 0; i < 100; i++) {

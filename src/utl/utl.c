@@ -1010,7 +1010,7 @@ int UTL_InitDmyFileList(int file_max)
     if (file_max > 256) {
         return -1;
     }
-    mt = MEM_SetType2(MEM_TYPE_DMY_FILE_LIST);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_DMY_FILE_LIST);
     utl_dmy_file_list_buf = MEM_Alloc(-1, -1, file_max * 128);
     MEM_SetType2(mt);
     memset(utl_dmy_file_list_buf, 0, file_max * 128);
@@ -1227,7 +1227,7 @@ void *UTL_MemAlloc(int type, int type2, int size)
         printf("\n\n\n\n\n\n\n\n\n\n\n\n< < < < < < < < malloc error > > > > > > > > > > \n\n\n\n");
         MEM_DispInfo(-1, -1, 0, 1);
         printf("\n\n\n\n\n");
-        for (i = 0; i < 65; i++) {
+        for (i = 0; i < MAGSYS_MEMTYPE_NUM; i++) {
             MEM_DispInfo(i, -1, 0, 0);
         }
         printf("Mem Free = %x\n", MEM_GetFree());
@@ -1321,7 +1321,7 @@ void UTL_DispMemInfo(void)
 {
     int i;
 
-    for (i = 0; i < 65; i++) {
+    for (i = 0; i < MAGSYS_MEMTYPE_NUM; i++) {
         MEM_DispInfo(i, -1, 0, 0);
     }
     printf("Mem Free = %x\n", MEM_GetFree());

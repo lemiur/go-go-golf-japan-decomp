@@ -1,7 +1,8 @@
 // opensub.c -- the opening's tables: rankings by wins, money and statistics, and what they are computed from
 //
 // The tables count the players as 0 to 6 and the computer players (NpcPlayer) as 7 to 66. The computer players stand in three
-// groups of 20, best first; pro is the group. Player.Rank goes the other way: 0 for group 2, 1 and 2 for group 1, 3 for group 0.
+// groups of 20, best first; pro is the group. Player.Rank goes the other way:
+// PLAYER_RANK_KEN for group 2, _PRO and _TPRO for group 1, _WPRO for group 0.
 //
 // par, "par on" (greens in regulation) and "par save" are used as in Japan; bd, eg, bg and dbg are birdies, eagles, bogeys and
 // double bogeys, gs and bs what is better or worse than these
@@ -79,10 +80,10 @@ char jyuniGet(u_char pno)
     char ret = -1;
 
     if (pno >= 7) {
-        if (common.NpcPlayer[pno - 7].NowPlay == 0) {
+        if (common.NpcPlayer[pno - 7].NowPlay == NOWPLAY_NOT) {
             return ret;
         }
-        if ((np = common.NpcPlayer[pno - 7].NowPlay) != 0) {
+        if ((np = common.NpcPlayer[pno - 7].NowPlay) != NOWPLAY_NOT) {
             np--;
             for (i = 0; i < 10; i++) {
                 if (jyunibuf[np][i] == pno) {
@@ -91,10 +92,10 @@ char jyuniGet(u_char pno)
             }
         }
     } else {
-        if (common.Player[pno].NowPlay == 0) {
+        if (common.Player[pno].NowPlay == NOWPLAY_NOT) {
             return ret;
         }
-        if ((np = common.Player[pno].NowPlay) != 0) {
+        if ((np = common.Player[pno].NowPlay) != NOWPLAY_NOT) {
             np--;
             for (i = 0; i < 10; i++) {
                 if (jyunibuf[np][i] == pno) {
@@ -494,16 +495,16 @@ static float nGetDra(u_char pno)
         common.NpcPlayer[pno].DriverNum += i;
         ret = (float) common.NpcPlayer[pno].DriverDistance / common.NpcPlayer[pno].DriverNum;
     } else {
-        if (common.Player[pno].Rank == 0) {
+        if (common.Player[pno].Rank == PLAYER_RANK_KEN) {
             pro = 2;
         }
-        if (common.Player[pno].Rank == 1) {
+        if (common.Player[pno].Rank == PLAYER_RANK_PRO) {
             pro = 1;
         }
-        if (common.Player[pno].Rank == 2) {
+        if (common.Player[pno].Rank == PLAYER_RANK_TPRO) {
             pro = 1;
         }
-        if (common.Player[pno].Rank == 3) {
+        if (common.Player[pno].Rank == PLAYER_RANK_WPRO) {
             pro = 0;
         }
         if (common.Player[pno].NpcPoint.tokui_club == 1) {
@@ -620,16 +621,16 @@ static float nGetPat(u_char pno)
             para = 50;
         }
     } else {
-        if (common.Player[pno].Rank == 0) {
+        if (common.Player[pno].Rank == PLAYER_RANK_KEN) {
             pro = 2;
         }
-        if (common.Player[pno].Rank == 1) {
+        if (common.Player[pno].Rank == PLAYER_RANK_PRO) {
             pro = 1;
         }
-        if (common.Player[pno].Rank == 2) {
+        if (common.Player[pno].Rank == PLAYER_RANK_TPRO) {
             pro = 1;
         }
-        if (common.Player[pno].Rank == 3) {
+        if (common.Player[pno].Rank == PLAYER_RANK_WPRO) {
             pro = 0;
         }
         if (common.Player[pno].NpcPoint.tokui_club == 3) {
@@ -825,23 +826,23 @@ u_char RankingSortBufTopGet(u_char para, u_char pro)
     for (i = 0; i < 7; i++) {
         switch (pro) {
         case 0:
-            if (rankingsortbuf[i].Rank == 3) {
+            if (rankingsortbuf[i].Rank == PLAYER_RANK_WPRO) {
                 rankingsortbuf[i].f = 0;
                 cnt++;
             }
             break;
         case 1:
-            if (rankingsortbuf[i].Rank == 1) {
+            if (rankingsortbuf[i].Rank == PLAYER_RANK_PRO) {
                 rankingsortbuf[i].f = 0;
                 cnt++;
             }
-            if (rankingsortbuf[i].Rank == 2) {
+            if (rankingsortbuf[i].Rank == PLAYER_RANK_TPRO) {
                 rankingsortbuf[i].f = 0;
                 cnt++;
             }
             break;
         case 2:
-            if (rankingsortbuf[i].Rank == 0) {
+            if (rankingsortbuf[i].Rank == PLAYER_RANK_KEN) {
                 rankingsortbuf[i].f = 0;
                 cnt++;
             }
@@ -1061,11 +1062,11 @@ static void rsb_init_Rank(int i)
 {
     if (i >= 7) {
         if (i >= 48) {
-            rankingsortbuf[i].Rank = 0;
+            rankingsortbuf[i].Rank = PLAYER_RANK_KEN;
         } else if (i >= 28) {
-            rankingsortbuf[i].Rank = 1;
+            rankingsortbuf[i].Rank = PLAYER_RANK_PRO;
         } else {
-            rankingsortbuf[i].Rank = 3;
+            rankingsortbuf[i].Rank = PLAYER_RANK_WPRO;
         }
     } else {
         rankingsortbuf[i].Rank = common.Player[i].Rank;

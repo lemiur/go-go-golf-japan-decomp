@@ -2,6 +2,8 @@
 
 #include "opening.h"
 
+enum { SP_DAI0, SP_RAS0, SP_SEL0, SP_SEL1, SP_CONM, SP_CONS, SP_COND };
+
 static ObjIni ObjData[] = {
     { "cose/c01_lgt", 0.5f, 0.5f, 1.0f, 1.0f, 0, -1 },
     { "cose/c03_wes", 0.5f, 0.25f, 1.0f, 1.0f, 0, -1 },
@@ -43,7 +45,7 @@ void DaiSet3(RwInt32 pp)
     RwInt32 st[3];
 
     for (ii = 0; ii < 3; ii++) {
-        ost = &obj[ObjNo[0] + ii];
+        ost = &obj[ObjNo[SP_DAI0] + ii];
         ost->scrPx = zx[posWk[ii]];
         ost->scrPy = zy[posWk[ii]];
         ost->scrSw = ost->scrSh = zz[posWk[ii]];
@@ -59,8 +61,8 @@ void DaiSet3(RwInt32 pp)
         }
     }
     for (ii = 0; ii < 3; ii++) {
-        MoveTexture(ObjNo[0] + 3 + ii, ObjNo[0] + st[ii]);
-        obj[ObjNo[0] + 3 + ii].viewf = pp;
+        MoveTexture(ObjNo[SP_DAI0] + 3 + ii, ObjNo[SP_DAI0] + st[ii]);
+        obj[ObjNo[SP_DAI0] + 3 + ii].viewf = pp;
     }
 }
 
@@ -118,21 +120,21 @@ void opgCourseSelect(void)
         for (ii = 0; ii < 3; ii++) {
             posWk[ii] = ii * 20;
         }
-        ObjNo[0] = TextureSetAll(ObjData, 3);
-        CopyTexture(ObjNo[0], 3, 1);
+        ObjNo[SP_DAI0] = TextureSetAll(ObjData, 3);
+        CopyTexture(ObjNo[SP_DAI0], 3, 1);
         DaiSet3(-1);
-        ObjNo[1] = TextureSetAll(&ObjData[3], 1);
-        obj[ObjNo[1]].scr_t = 0.0f;
-        obj[ObjNo[1]].scrPy = 0.0f;
-        obj[ObjNo[1]].color.alpha = 64;
-        ObjNo[2] = TextureSetAll(&ObjData[4], 1);
-        obj[ObjNo[2]].color.alpha = 128;
-        ObjNo[3] = TextureSetAll(&ObjData[5], 1);
-        obj[ObjNo[3]].color.alpha = 128;
-        ObjNo[4] = TextureSetAll(&ObjData[6], 3);
-        ObjNo[5] = TextureSetAll(&ObjData[9], 3);
-        ObjNo[6] = TextureSetAll(&ObjData[12], 3);
-        GSND_PlaySe(17);
+        ObjNo[SP_RAS0] = TextureSetAll(&ObjData[3], 1);
+        obj[ObjNo[SP_RAS0]].scr_t = 0.0f;
+        obj[ObjNo[SP_RAS0]].scrPy = 0.0f;
+        obj[ObjNo[SP_RAS0]].color.alpha = 64;
+        ObjNo[SP_SEL0] = TextureSetAll(&ObjData[4], 1);
+        obj[ObjNo[SP_SEL0]].color.alpha = 128;
+        ObjNo[SP_SEL1] = TextureSetAll(&ObjData[5], 1);
+        obj[ObjNo[SP_SEL1]].color.alpha = 128;
+        ObjNo[SP_CONM] = TextureSetAll(&ObjData[6], 3);
+        ObjNo[SP_CONS] = TextureSetAll(&ObjData[9], 3);
+        ObjNo[SP_COND] = TextureSetAll(&ObjData[12], 3);
+        GSND_PlaySe(SHUHEN_CRSSEL_IN);
         printf("\n");
         printf("----------------------------------------------------\n");
         printf("--- コース選択                                   ---\n");
@@ -141,17 +143,17 @@ void opgCourseSelect(void)
         break;
     case 1:
     skip1:
-        Fade_Inn(ObjNo[0] + 3, 20, 30);
-        Fade_Inn(ObjNo[0] + 4, 20, 30);
-        Fade_Inn(ObjNo[0] + 5, 20, 30);
-        Zoom_Inn(ObjNo[1], 40, 30);
-        MoveUinn(ObjNo[2], 1, 30);
-        MoveLinn(ObjNo[3], 1, 30);
-        MoveRinn(ObjNo[4], 20, 30);
-        Fade_Inn(ObjNo[5], 20, 30);
-        Fade_Inn(ObjNo[6], 20, 30);
-        if (obj[ObjNo[1]].flags) {
-            GSND_PlaySe(17);
+        Fade_Inn(ObjNo[SP_DAI0] + 3, 20, 30);
+        Fade_Inn(ObjNo[SP_DAI0] + 4, 20, 30);
+        Fade_Inn(ObjNo[SP_DAI0] + 5, 20, 30);
+        Zoom_Inn(ObjNo[SP_RAS0], 40, 30);
+        MoveUinn(ObjNo[SP_SEL0], 1, 30);
+        MoveLinn(ObjNo[SP_SEL1], 1, 30);
+        MoveRinn(ObjNo[SP_CONM], 20, 30);
+        Fade_Inn(ObjNo[SP_CONS], 20, 30);
+        Fade_Inn(ObjNo[SP_COND], 20, 30);
+        if (obj[ObjNo[SP_RAS0]].flags) {
+            GSND_PlaySe(SHUHEN_CRSSEL_IN);
             cours = 0;
             opModeSw2++;
         } else if (ViewSkip) {
@@ -160,19 +162,19 @@ void opgCourseSelect(void)
         break;
     case 2:
         if (opPadTrg & 0x20) {
-            GSND_PlaySe(1);
+            GSND_PlaySe(SHUHEN_CHASEL_APEAR);
             opModeSw2 = 90;
             opNextStep = 0;
             break;
         }
         if (opPadTrg & 0x40) {
-            GSND_PlaySe(9);
+            GSND_PlaySe(SHUHEN_RANK_RANK);
             opModeSw2 = 90;
             opNextStep = 1;
             break;
         }
         if (opPadTrg & 0x8000) {
-            GSND_PlaySe(8);
+            GSND_PlaySe(SHUHEN_RANK_PLAYER);
             lp = 0;
             bk = cours;
             if (cours == 2) {
@@ -180,17 +182,17 @@ void opgCourseSelect(void)
             } else {
                 cours++;
             }
-            TexCntReset(ObjNo[4] + bk);
-            TexCntReset(ObjNo[4] + cours);
-            TexCntReset(ObjNo[5] + bk);
-            TexCntReset(ObjNo[5] + cours);
-            TexCntReset(ObjNo[6] + bk);
-            TexCntReset(ObjNo[6] + cours);
+            TexCntReset(ObjNo[SP_CONM] + bk);
+            TexCntReset(ObjNo[SP_CONM] + cours);
+            TexCntReset(ObjNo[SP_CONS] + bk);
+            TexCntReset(ObjNo[SP_CONS] + cours);
+            TexCntReset(ObjNo[SP_COND] + bk);
+            TexCntReset(ObjNo[SP_COND] + cours);
             opModeSw2 = 3;
             break;
         }
         if (opPadTrg & 0x2000) {
-            GSND_PlaySe(8);
+            GSND_PlaySe(SHUHEN_RANK_PLAYER);
             lp = 0;
             bk = cours;
             if (cours == 0) {
@@ -198,23 +200,23 @@ void opgCourseSelect(void)
             } else {
                 cours--;
             }
-            TexCntReset(ObjNo[4] + bk);
-            TexCntReset(ObjNo[4] + cours);
-            TexCntReset(ObjNo[5] + bk);
-            TexCntReset(ObjNo[5] + cours);
-            TexCntReset(ObjNo[6] + bk);
-            TexCntReset(ObjNo[6] + cours);
+            TexCntReset(ObjNo[SP_CONM] + bk);
+            TexCntReset(ObjNo[SP_CONM] + cours);
+            TexCntReset(ObjNo[SP_CONS] + bk);
+            TexCntReset(ObjNo[SP_CONS] + cours);
+            TexCntReset(ObjNo[SP_COND] + bk);
+            TexCntReset(ObjNo[SP_COND] + cours);
             opModeSw2 = 4;
             break;
         }
         break;
     case 3:    // turns to the next course
-        Fade_Out(ObjNo[4] + bk, 1, 15);
-        Fade_Inn(ObjNo[4] + cours, 1, 15);
-        Fade_Out(ObjNo[5] + bk, 1, 15);
-        Fade_Inn(ObjNo[5] + cours, 1, 15);
-        Fade_Out(ObjNo[6] + bk, 1, 15);
-        Fade_Inn(ObjNo[6] + cours, 1, 15);
+        Fade_Out(ObjNo[SP_CONM] + bk, 1, 15);
+        Fade_Inn(ObjNo[SP_CONM] + cours, 1, 15);
+        Fade_Out(ObjNo[SP_CONS] + bk, 1, 15);
+        Fade_Inn(ObjNo[SP_CONS] + cours, 1, 15);
+        Fade_Out(ObjNo[SP_COND] + bk, 1, 15);
+        Fade_Inn(ObjNo[SP_COND] + cours, 1, 15);
         for (ii = 0; ii < 3; ii++) {
             if (posWk[ii] == 0) {
                 posWk[ii] = 59;
@@ -224,17 +226,17 @@ void opgCourseSelect(void)
         }
         DaiSet3(2);
         if (++lp == 20) {
-            GSND_PlaySe(18);
+            GSND_PlaySe(SHUHEN_CRSSEL_COURSENAME);
             opModeSw2 = 2;
         }
         break;
     case 4:    // turns to the one before
-        Fade_Out(ObjNo[4] + bk, 1, 15);
-        Fade_Inn(ObjNo[4] + cours, 1, 15);
-        Fade_Out(ObjNo[5] + bk, 1, 15);
-        Fade_Inn(ObjNo[5] + cours, 1, 15);
-        Fade_Out(ObjNo[6] + bk, 1, 15);
-        Fade_Inn(ObjNo[6] + cours, 1, 15);
+        Fade_Out(ObjNo[SP_CONM] + bk, 1, 15);
+        Fade_Inn(ObjNo[SP_CONM] + cours, 1, 15);
+        Fade_Out(ObjNo[SP_CONS] + bk, 1, 15);
+        Fade_Inn(ObjNo[SP_CONS] + cours, 1, 15);
+        Fade_Out(ObjNo[SP_COND] + bk, 1, 15);
+        Fade_Inn(ObjNo[SP_COND] + cours, 1, 15);
         for (ii = 0; ii < 3; ii++) {
             if (posWk[ii] == 59) {
                 posWk[ii] = 0;
@@ -244,7 +246,7 @@ void opgCourseSelect(void)
         }
         DaiSet3(2);
         if (++lp == 20) {
-            GSND_PlaySe(18);
+            GSND_PlaySe(SHUHEN_CRSSEL_COURSENAME);
             opModeSw2 = 2;
         }
         break;
@@ -263,7 +265,7 @@ void opgCourseSelect(void)
                 Fade_Out(ii, 1, 30);
             }
         }
-        if (obj[ObjNo[1]].flags) {
+        if (obj[ObjNo[SP_RAS0]].flags) {
             opModeSw2 = 99;
         } else if (ViewSkip) {
             goto skip91;
@@ -283,10 +285,10 @@ void opgCourseSelect(void)
             common.nMonth = 1;
             common.PlayerCourse = cours + 1;
             strcpy(common.strName, CourseName[cours]);
-            opModeSw1 = 7;
+            opModeSw1 = OPMODESW_GI;
             break;
         case 1:
-            opModeSw1 = 2;
+            opModeSw1 = OPMODESW_CS;
             break;
         }
     }

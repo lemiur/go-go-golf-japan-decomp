@@ -90,6 +90,211 @@ typedef struct {
     long shuhenData[1536];                          // 0x31B0
 } CommonData;    // 0x61B0 bytes
 
+// The constants of these files (constants.h has those of the game)
+
+// 15 files
+enum {
+    PRIM_ITEM_CON1 = 0,
+    PRIM_ITEM_CON2 = 1,
+    PRIM_ITEM_CON3 = 2,
+    PRIM_ITEM_CON4 = 3,
+    PRIM_ITEM_COM = 4,
+    PRIM_ITEM_NON = 5
+};
+enum {
+    DAY_MONDAY = 0,
+    DAY_TUESDAY = 1,
+    DAY_WEDNESDAY = 2,
+    DAY_THURSDAY = 3,
+    DAY_FRIDAY = 4,
+    DAY_SATURDAY = 5,
+    DAY_SUNDAY = 6
+};
+enum {
+    MONDAY = 0,
+    TUESDAY = 1,
+    WEDNESDAY = 2,
+    THURSDAY = 3,
+    FRIDAY = 4,
+    SATURDAY = 5,
+    SUNDAY = 6
+};
+enum {
+    WOOD_1 = 0,
+    WOOD_3 = 1,
+    WOOD_4 = 2,
+    WOOD_5 = 3,
+    IRON_3 = 4,
+    IRON_4 = 5,
+    IRON_5 = 6,
+    IRON_6 = 7,
+    IRON_7 = 8,
+    IRON_8 = 9,
+    IRON_9 = 10,
+    PICTHING_W = 11,
+    SAND_W = 12,
+    APPROACH_W = 13,
+    PATTER = 14,
+    CLUB_MAX = 15
+};
+enum {
+    OPJOBMODE_FIRST = 0,
+    OPJOBMODE_MACTH_RET = 1,
+    OPJOBMODE_STO_RET = 2,
+    OPJOBMODE_TOUR_RET = 3
+};
+enum {
+    NOWPLAY_NOT = 0,
+    NOWPLAY_KEN = 1,
+    NOWPLAY_JPN_B = 2,
+    NOWPLAY_JPN_A = 3,
+    NOWPLAY_WORLD_B = 4,
+    NOWPLAY_WORLD_A = 5
+};
+enum {
+    BL_STRAIGHT = 0,
+    BL_DRAW = 1,
+    BL_FADE = 2,
+    BL_HIGH = 3,
+    BL_LOW = 4
+};
+enum {
+    GAMEV_TOUR = 0,
+    GAMEV_MACTH = 1,
+    GAMEV_STO = 2,
+    GAMEV_PRACTICE = 3,
+    GAMEV_PLAYDEMO = 4
+};
+enum {
+    HOLE_IN = 0,
+    HOLE_OUT = 1,
+    HOLE_EXIST = 2
+};
+
+// 14 files
+enum {
+    OPMODESW_GM = 0,
+    OPMODESW_LO = 1,
+    OPMODESW_CS = 2,
+    OPMODESW_DS = 3,
+    OPMODESW_RS = 4,
+    OPMODESW_NS = 5,
+    OPMODESW_CO = 6,
+    OPMODESW_GI = 7,
+    OPMODESW_SV = 8,
+    OPMODESW_MV = 9,
+    OPMODESW_TX = 10
+};
+
+// 12 files
+enum {
+    JAMFILE_S1 = -1,
+    SHUHEN_CHASEL_IN = 0,
+    SHUHEN_CHASEL_APEAR = 1,
+    SHUHEN_CHASEL_SENTAKU = 2,
+    SHUHEN_MODSEL_IN = 3,
+    SHUHEN_MODSEL_APEAR = 4,
+    SHUHEN_MODSEL_SENTAKU = 5,
+    SHUHEN_RANK_IN = 6,
+    SHUHEN_RANK_APEAR = 7,
+    SHUHEN_RANK_PLAYER = 8,
+    SHUHEN_RANK_RANK = 9,
+    SHUHEN_DATA_IN = 10,
+    SHUHEN_DATA_APEAR = 11,
+    SHUHEN_DATA_DATAAPEAR = 12,
+    SHUHEN_DATA_DATAERASE = 13,
+    SHUHEN_DATA_TAIKAI = 14,
+    SHUHEN_DATA_COURSE = 15,
+    SHUHEN_DATA_DATAAPEARFIRST = 16,
+    SHUHEN_CRSSEL_IN = 17,
+    SHUHEN_CRSSEL_COURSENAME = 18,
+    SHUHEN_CRSSEL_COURSEEND = 19,
+    SHUHEN_CONSEL_IN = 20,
+    SHUHEN_CONSEL_APEAR = 21,
+    SHUHEN_CONSEL_1PAPEAR = 22,
+    SHUHEN_CONSEL_1PLUMP = 23,
+    SHUHEN_CONSEL_CON = 24,
+    SHUHEN_CONSEL_WIN = 25
+};
+
+// 2 files: opening/mcmain.c, opening/mcsl.c
+enum {
+    FOCUS_NONE = -1,
+    FOCUS_INIT = 0,
+    FOCUS_SELECT_SLOT = 1,
+    FOCUS_SELECT_FILE = 2,
+    FOCUS_CHECK_INCARD = 3,
+    FOCUS_CHECK_SLOT = 4,
+    FOCUS_CHECK_DIR = 5,
+    FOCUS_CHECK_ICON = 6,
+    FOCUS_CHECK_FILE = 7,
+    FOCUS_CHECK_FILE_EXIST = 8,
+    FOCUS_CHECK_END_SAVE = 9,
+    FOCUS_CONFIRM_EXIT_SAVE = 10,
+    FOCUS_CONFIRM_EXIT_LOAD = 11,
+    FOCUS_CONFIRM_FORMAT = 12,
+    FOCUS_CONFIRM_NEWDATA = 13,
+    FOCUS_CONFIRM_NEWFILE = 14,
+    FOCUS_CONFIRM_OVERWRITE = 15,
+    FOCUS_CONFIRM_LOAD = 16,
+    FOCUS_ERR_NOCARD = 17,
+    FOCUS_ERR_NOFORMAT = 18,
+    FOCUS_ERR_NOSPACE = 19,
+    FOCUS_ERR_NOSPACE_FILE = 20,
+    FOCUS_ERR_NOFILE = 21,
+    FOCUS_ERR_BADCARD = 22,
+    FOCUS_ERR_FORMAT = 23,
+    FOCUS_ERR_SYNC = 24,
+    FOCUS_ERR_MAKENEWDATA = 25,
+    FOCUS_ERR_SAVE = 26,
+    FOCUS_ERR_LOAD = 27,
+    FOCUS_ERR_CANNOT_LOAD = 28,
+    FOCUS_IN_FORMAT = 29,
+    FOCUS_IN_SAVE = 30,
+    FOCUS_IN_LOAD = 31,
+    FOCUS_IN_MAKENEWDATA = 32,
+    FOCUS_END_FORMAT = 33,
+    FOCUS_END_MAKENEWDATA = 34,
+    FOCUS_END_SAVE = 35,
+    FOCUS_END_LOAD = 36,
+    FOCUS_FINISH = 37,
+    FOCUS_CHECK_NOCARD_BOOT = 38,
+    FOCUS_ERR_NOCARD_BOOT = 39,
+    FOCUS_CONFIRM_NOCARD_BOOT = 40,
+    FOCUS_CHECK_NOSPACE_BOOT = 41,
+    FOCUS_ERR_NOSPACE_BOOT = 42,
+    FOCUS_CONFIRM_NOSPACE_BOOT = 43,
+    FOCUS_CHECK_CARDCHANGE = 44
+};
+enum {
+    MSG_NONE = -1,
+    MSG_OK = 0,
+    MSG_NG = 1,
+    MSG_BAD_CARD = 2,
+    MSG_NO_CARD = 3,
+    MSG_NO_FORMAT = 4,
+    MSG_NO_DIR = 5,
+    MSG_NO_ICON = 6,
+    MSG_DIR_EXIST = 7,
+    MSG_ICON_EXIST = 8,
+    MSG_FILE_EXIST = 9,
+    MSG_FILE_NOTEXIST = 10,
+    MSG_FILE_ENOUGHSPACE = 11,
+    MSG_BAD_HEADER = 12,
+    MSG_ERR_SYNC = 13
+};
+enum {
+    MEMCARD_TYPE_NONE = 0,
+    MEMCARD_TYPE_PS1 = 1,
+    MEMCARD_TYPE_PS2 = 2,
+    MEMCARD_TYPE_POCKET = 3
+};
+enum {
+    SL_NO_SLOT = -1,
+    SL_SLOT1 = 0,
+    SL_SLOT2 = 1
+};
+
 // kernelRW/kernel.c defines it as int common[16384], the memory that all programs share
 extern CommonData common;    // 0x00296F80
 

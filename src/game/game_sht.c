@@ -1,8 +1,8 @@
 // game_sht.c -- works out shots: the points that the player can aim at, and the club, the power and the direction that take
 // the ball there. It does so by trying: game_ShtSimulate plays a shot to its end without drawing it
 //
-// shot_situation has the clubs' numbers up to the sand wedge, 12. 13 and 14 are short shots, and 15 is the putter. The names of
-// clubs, shot types and kinds of ground are in library.h; 99 as a kind of ground is none: the ball is in the air. There are 30
+// shot_situation (SHOT_SITUATION_...) has the clubs' numbers up to the sand wedge. Two short shots and the putter follow. L_SKY as
+// a kind of ground is none: the ball is in the air. There are 30
 // frames a second.
 
 #include "common.h"
@@ -102,7 +102,7 @@ BOOL game_CanShot(MagVec *shotP, MagVec *vecToDistXZ, float yAngle, float dist, 
     cls.tri = NULL;
     cls.layer = NULL;
     if (CLS_HitCheck(&cls, shotP, &checkPoint) == 1) {
-        if (cls.attr != ATTR_WOOD) {
+        if (cls.attr != L_WOOD) {
             return 0;
         }
     }
@@ -111,7 +111,7 @@ BOOL game_CanShot(MagVec *shotP, MagVec *vecToDistXZ, float yAngle, float dist, 
     cls.tri = NULL;
     cls.layer = NULL;
     if (CLS_HitCheck(&cls, shotP, &checkPoint) == 1) {
-        if (cls.attr != ATTR_WOOD) {
+        if (cls.attr != L_WOOD) {
             return 0;
         }
     }
@@ -148,25 +148,25 @@ int game_SetBestDriveShot(PlyrSpnt *spnt, MagVec *cur_pos, MagVec *dist_pos)
     swing = &spnt->swing;
 
     attr = swing->ball.shot_attr;
-    shot_situation = 0;
+    shot_situation = SHOT_SITUATION_W1FULL;
 
     switch (attr) {
-    case ATTR_TEE:
-        shot_situation = 0;
+    case L_TEE:
+        shot_situation = SHOT_SITUATION_W1FULL;
         break;
-    case ATTR_GREEN:
-    case ATTR_GREENEDGE:
-        shot_situation = 15;
+    case L_GREEN:
+    case L_GREENEDGE:
+        shot_situation = SHOT_SITUATION_PUTTER25Y;
         printf("bestDrShot:putter\n");
         return shot_situation;
-    case ATTR_FAIRWAY:
-        shot_situation = 1;
+    case L_FAIRWAY:
+        shot_situation = SHOT_SITUATION_W3FULL;
         break;
-    case ATTR_FAIRWAYEDGE:
-        shot_situation = 4;
+    case L_FAIRWAYEDGE:
+        shot_situation = SHOT_SITUATION_I3FULL;
         break;
     default:
-        shot_situation = 6;
+        shot_situation = SHOT_SITUATION_I5FULL;
         break;
     }
 
@@ -191,7 +191,7 @@ int game_SetBestDriveShot(PlyrSpnt *spnt, MagVec *cur_pos, MagVec *dist_pos)
         return shot_situation;
     }
 
-    for (loop = shot_situation; loop < 14; loop++) {
+    for (loop = shot_situation; loop < CLUB_MAX; loop++) {
         tmpSpnt.swing.club = loop;
         game_SetShotType(&tmpSpnt);
         loft = tmpSpnt.swing.Loft;
@@ -199,7 +199,7 @@ int game_SetBestDriveShot(PlyrSpnt *spnt, MagVec *cur_pos, MagVec *dist_pos)
             break;
         }
     }
-    if (loop < 13) {
+    if (loop < CLUB_PUTTER) {
         return loop;
     }
 
@@ -232,56 +232,56 @@ int game_GetClubFromShtSituation(int shot_situation, int shot_type)
     int club;
 
     switch (shot_situation) {
-    case 0:
+    case SHOT_SITUATION_W1FULL:
         club = CLUB_WOOD_1;
         break;
-    case 1:
+    case SHOT_SITUATION_W3FULL:
         club = CLUB_WOOD_3;
         break;
-    case 2:
+    case SHOT_SITUATION_W4FULL:
         club = CLUB_WOOD_4;
         break;
-    case 3:
+    case SHOT_SITUATION_W5FULL:
         club = CLUB_WOOD_5;
         break;
-    case 4:
+    case SHOT_SITUATION_I3FULL:
         club = CLUB_IRON_3;
         break;
-    case 5:
+    case SHOT_SITUATION_I4FULL:
         club = CLUB_IRON_4;
         break;
-    case 6:
+    case SHOT_SITUATION_I5FULL:
         club = CLUB_IRON_5;
         break;
-    case 7:
+    case SHOT_SITUATION_I6FULL:
         club = CLUB_IRON_6;
         break;
-    case 8:
+    case SHOT_SITUATION_I7FULL:
         club = CLUB_IRON_7;
         break;
-    case 9:
+    case SHOT_SITUATION_I8FULL:
         club = CLUB_IRON_8;
         break;
-    case 10:
+    case SHOT_SITUATION_I9FULL:
         club = CLUB_IRON_9;
         break;
-    case 11:
+    case SHOT_SITUATION_PWFULL:
         club = CLUB_PICTHING_W;
         break;
-    case 12:
+    case SHOT_SITUATION_SWFULL:
         club = CLUB_SAND_W;
         break;
-    case 13:
-    case 14:
-        if (shot_type == SHOT_HI) {
+    case SHOT_SITUATION__60Y:
+    case SHOT_SITUATION_28Y:
+        if (shot_type == BALL_HIGH) {
             club = CLUB_SAND_W;
-        } else if (shot_type == SHOT_LO) {
+        } else if (shot_type == BALL_LOW) {
             club = CLUB_IRON_6;
         } else {
             club = CLUB_PICTHING_W;
         }
         break;
-    case 15:
+    case SHOT_SITUATION_PUTTER25Y:
         club = CLUB_PUTTER;
         break;
     default:
@@ -314,14 +314,14 @@ BOOL game_SetBestClub(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType)
     if (initFlg) {
         max_shot = swing->best_drive_shot;
         printf("SetBestClub:bestDrShot:%d\n", max_shot);
-        if (swing->ball.shot_attr == ATTR_GREEN || swing->ball.shot_attr == ATTR_GREENEDGE) {
-            min_shot = 16;
-            shotReach[16] = -1;
+        if (swing->ball.shot_attr == L_GREEN || swing->ball.shot_attr == L_GREENEDGE) {
+            min_shot = SHOT_SITUATION_MAX;
+            shotReach[SHOT_SITUATION_MAX] = -1;
             shotReach[min_shot] = -1;
         } else {
-            min_shot = 15;
-            shotReach[15] = -1;
-            shotReach[16] = -1;
+            min_shot = SHOT_SITUATION_PUTTER25Y;
+            shotReach[SHOT_SITUATION_PUTTER25Y] = -1;
+            shotReach[SHOT_SITUATION_MAX] = -1;
         }
 
         for (loop = 0; loop <= max_shot; loop++) {
@@ -335,7 +335,7 @@ BOOL game_SetBestClub(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType)
     swing->club = game_GetClubFromShtSituation(swing->shot_situation, swing->shot_type);
 
     if (shotReach[swing->shot_situation]) {
-        for (loop = 16; loop >= 0; loop--) {
+        for (loop = SHOT_SITUATION_MAX; loop >= 0; loop--) {
             if (shotReach[loop] == 1) {
                 break;
             }
@@ -345,7 +345,7 @@ BOOL game_SetBestClub(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType)
         swing->club = game_GetClubFromShtSituation(swing->shot_situation, swing->shot_type);
 
         if (swing->club == CLUB_PUTTER) {
-            spnt->type = SHOT_ST;
+            spnt->type = BALL_STRAIGHT;
         }
         RwV3dSub(&tgt_v, &spnt->pos, &plyr->ball.p);
         spnt->dist = UTL_GetSizeVectorXZ(&tgt_v);
@@ -356,7 +356,7 @@ BOOL game_SetBestClub(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType)
         spnt->swing.ball = plyr->ball;
         game_ShtSimulate(plyr, &spnt->swing, 0, -1);
         printf("SetBestClub:best_shot=%d\n", swing->shot_situation);
-        if (swing->ball.shot_attr == ATTR_GREEN && swing->club != CLUB_PUTTER) {
+        if (swing->ball.shot_attr == L_GREEN && swing->club != CLUB_PUTTER) {
             printf("aaa\n");
         }
         return 1;
@@ -378,14 +378,14 @@ BOOL game_SetBestClub(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType)
         resultDist = spnt->swing.ball.dist;
     }
 
-    if (resultDist >= spnt->dist || spnt->swing.ball.stop_attr == ATTR_CUP) {
+    if (resultDist >= spnt->dist || spnt->swing.ball.stop_attr == L_CUP) {
         max_shot = swing->shot_situation;
         for (loop = 0; loop <= max_shot; loop++) {
             shotReach[loop] = 1;
         }
     } else {
         min_shot = swing->shot_situation;
-        for (loop = min_shot; loop < 16; loop++) {
+        for (loop = min_shot; loop < SHOT_SITUATION_MAX; loop++) {
             shotReach[loop] = -1;
         }
     }
@@ -535,7 +535,7 @@ int game_SetBestPower(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType,
 
     diff = UTL_GetDistance(resultPoint, &spnt->pos);
 
-    if (swing->ball.stop_attr == ATTR_CUP) {
+    if (swing->ball.stop_attr == L_CUP) {
         diff = 0.0f;
     } else if (game_IsSeriousHazzard(swing->ball.stop_attr)) {
         diff = -999999.0f;
@@ -581,12 +581,12 @@ int game_SetBestPower(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg, int datSpntType,
         }
     }
 
-    if (tryCounter >= 0 && swing->ball.stop_attr != ATTR_CUP) {
+    if (tryCounter >= 0 && swing->ball.stop_attr != L_CUP) {
         return 0;
     }
 
     *swing = swing_min;
-    if (swing->ball.shot_attr == ATTR_GREEN) {
+    if (swing->ball.shot_attr == L_GREEN) {
         if (swing->power > 1.0f) {
             swing->power = 1.0f;
         }
@@ -749,7 +749,7 @@ int game_SetBestPowerPutting(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg)
 
     diff = UTL_GetDistance(resultPoint, &spnt->pos);
 
-    if (swing->ball.stop_attr == ATTR_CUP) {
+    if (swing->ball.stop_attr == L_CUP) {
         diff = 0.0f;
     } else if (game_IsSeriousHazzard(swing->ball.stop_attr)) {
         diff = -999999.0f;
@@ -802,12 +802,12 @@ int game_SetBestPowerPutting(Plyr *plyr, PlyrSpnt *spnt, BOOL initFlg)
 
     tryCounter--;
 
-    if (tryCounter >= 0 && swing->ball.stop_attr != ATTR_CUP) {
+    if (tryCounter >= 0 && swing->ball.stop_attr != L_CUP) {
         return 0;
     }
 
     *swing = swing_min;
-    if (swing->ball.shot_attr == ATTR_GREEN) {
+    if (swing->ball.shot_attr == L_GREEN) {
         if (swing->power > 1.0f) {
             swing->power = 1.0f;
         }
@@ -885,21 +885,21 @@ void game_SetShotType(PlyrSpnt *spnt)
     rx = ry = 0.0f;
     rx2 = 1.0f;
     switch (spnt->type) {
-    case SHOT_ST:
+    case BALL_STRAIGHT:
         swing->hitpos.x = 0.0f;
         swing->hitpos.y = 0.0f;
         break;
-    case SHOT_DR:
+    case BALL_DRAW:
         swing->hitpos.x = 1.0f;
         swing->hitpos.y = 0.0f;
         ry = 10.5f;
         break;
-    case SHOT_FD:
+    case BALL_FADE:
         swing->hitpos.x = -1.0f;
         swing->hitpos.y = 0.0f;
         ry = -10.5f;
         break;
-    case SHOT_HI:
+    case BALL_HIGH:
         swing->hitpos.x = 0.0f;
         swing->hitpos.y = -2.0f;
         if (swing->club < CLUB_IRON_9) {
@@ -907,7 +907,7 @@ void game_SetShotType(PlyrSpnt *spnt)
             rx2 = 1.0f;
         }
         break;
-    case SHOT_LO:
+    case BALL_LOW:
         swing->hitpos.x = 0.0f;
         swing->hitpos.y = 2.0f;
         rx = 2.0f;
@@ -942,20 +942,20 @@ static float game_GetPowerAdjust(Ball *ball, int club)
     bound = ball->buried;    // never used
     k = 1.0f;
     switch (ball->shot_attr) {
-    case ATTR_TEE:
+    case L_TEE:
         break;
-    case ATTR_FAIRWAY:
+    case L_FAIRWAY:
         if (club == CLUB_WOOD_1) {
             k *= 0.98f;
         }
         break;
-    case ATTR_GREENEDGE:
+    case L_GREENEDGE:
         k *= 0.9f;
         if (club <= CLUB_WOOD_1) {
             k *= 0.85f;
         }
         break;
-    case ATTR_FAIRWAYEDGE:
+    case L_FAIRWAYEDGE:
         if (club <= CLUB_WOOD_1) {
             k *= 0.85f;
         } else if (club < CLUB_IRON_3) {
@@ -1006,7 +1006,7 @@ void game_ShtSimulate(Plyr *plyr, PlyrSwing *swing, int endflag, int rec_idx)
         TRC_RecBall(0, ball->time, ball);
     }
 
-    while (ball->stat != 3) {
+    while (ball->stat != BALL_STAT_STOP) {
         BALL_Move(ball, rising_no_cls);
         if (rec_idx >= 0) {
             TRC_RecPos(rec_idx, ball->time, &ball->p);
@@ -1016,26 +1016,26 @@ void game_ShtSimulate(Plyr *plyr, PlyrSwing *swing, int endflag, int rec_idx)
         count++;
 
         if (endflag == 0) {
-            if ((ball->stat == 2 && ball->attr != 99 && ball->attr != ATTR_PIN
+            if ((ball->stat == BALL_STAT_DROPPED && ball->attr != L_SKY && ball->attr != L_PIN
                     && UTL_GetSizeVector(&ball->velocity) < 2.0f / 30.0f)
                     || ball->time > 300.0f) {
                 RwV3dScale(&tempVec, &ball->velocity, 1.25f * 30.0f);
                 RwV3dAdd(&ball->p, &ball->p, &tempVec);
                 CLS_GetPlayerHeight(&ball->hit, &ball->p, 0.0f);
-                ball->stat = 3;
+                ball->stat = BALL_STAT_STOP;
                 BALL_Stop(ball);
-            } else if (ball->attr == ATTR_CUP && ball->p.y < ball->target.y) {
-                ball->stat = 3;
+            } else if (ball->attr == L_CUP && ball->p.y < ball->target.y) {
+                ball->stat = BALL_STAT_STOP;
                 BALL_Stop(ball);
             }
         } else if (endflag == 2) {
             if (ball->time > 30.0f) {
-                ball->stat = 3;
+                ball->stat = BALL_STAT_STOP;
                 BALL_Stop(ball);
             }
         } else if (endflag == 3) {
             if (ball->time > 210.0f) {
-                ball->stat = 3;
+                ball->stat = BALL_STAT_STOP;
                 BALL_Stop(ball);
             }
         }
@@ -1072,6 +1072,8 @@ void game_SetImpactSpeed(Ball *ball, Plyr *plyr, PlyrSwing *swing)
     }
     swing->impact_spd = speed / 30.0f;
 }
+
+enum { SHT_MAKE_PNT_LIST_CAN_SHOT, SHT_MAKE_PNT_LIST_SET_BEST_CLUB, SHT_MAKE_PNT_LIST_SET_BEST_POWER };
 
 /*
 ================
@@ -1122,7 +1124,7 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
     }
 
     switch (prog_step) {
-    case 0:
+    case SHT_MAKE_PNT_LIST_CAN_SHOT:
         spnt = &plyr->spnt[plyr->spnt_num];
 
         if (dat_spnt->disableArea[0][0] != 9999.0f) {
@@ -1141,7 +1143,7 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
         spnt->no = plyr->spnt_num;
         spnt->datSpntIdx = datSpntIdx;
 
-        if (dat_spnt->type == 6) {    // whatever suits the player
+        if (dat_spnt->type == BALL_SATISFACTION) {
             spnt->type = game_GetSatisfactBallType(plyr);
         } else {
             spnt->type = dat_spnt->type;
@@ -1183,7 +1185,7 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
                 && dat_spnt->allAbleArea[1][1] * -1.0f <= plyr->ball.p.z)) {
             distance = resultDistance;
             is = spnt->swing.impact_spd;
-            prog_step = 1;
+            prog_step = SHT_MAKE_PNT_LIST_SET_BEST_CLUB;
             game_SetBestClub(plyr, spnt, 1, dat_spnt->shotPointType);
 
             return 0;
@@ -1197,14 +1199,14 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
             bestDatSpntIdx = datSpntIdx;
         }
         break;
-    case 1:
+    case SHT_MAKE_PNT_LIST_SET_BEST_CLUB:
         if (game_SetBestClub(plyr, spnt, 0, dat_spnt->shotPointType)) {
-            prog_step = 2;
+            prog_step = SHT_MAKE_PNT_LIST_SET_BEST_POWER;
             game_SetBestPower(plyr, spnt, 1, dat_spnt->shotPointType, aimCupFlg);
         }
 
         return 0;
-    case 2:
+    case SHT_MAKE_PNT_LIST_SET_BEST_POWER:
         bestPowerRet = game_SetBestPower(plyr, spnt, 0, dat_spnt->shotPointType, aimCupFlg);
 
         if (bestPowerRet == 1 || (allDatSpntReaded == 1 && bestPowerRet)) {
@@ -1219,13 +1221,13 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
             spnt->swing.img_pow = spnt->swing.power;
             spnt->swing.frame_best = game_ShtPowerToSwingFrame(spnt->swing.frame_max, spnt->swing.img_pow);
 
-            prog_step = 0;
+            prog_step = SHT_MAKE_PNT_LIST_CAN_SHOT;
             if (++plyr->spnt_num >= 3) {
                 return 1;
             }
             break;
         } else if (bestPowerRet < 0) {
-            prog_step = 0;
+            prog_step = SHT_MAKE_PNT_LIST_CAN_SHOT;
 
             if (bestPowerRet == -1) {
                 if (bestSpnt.dist >= 0.0f) {
@@ -1243,7 +1245,7 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
     dat_spnt++;
     datSpntIdx++;
 
-    if (dat_spnt->type == -1 || allDatSpntReaded == 1) {
+    if (dat_spnt->type == BALL_EOS || allDatSpntReaded == 1) {
         if (plyr->spnt_num == 0) {
             *spnt = bestSpnt;
             dat_spnt = bestDatSpnt;
@@ -1252,7 +1254,7 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
             is = spnt->swing.impact_spd;
 
             allDatSpntReaded = 1;
-            prog_step = 1;
+            prog_step = SHT_MAKE_PNT_LIST_SET_BEST_CLUB;
 
             game_SetBestClub(plyr, spnt, 1, 1);
             return 0;
@@ -1261,6 +1263,8 @@ BOOL game_ShtMakePntList(GameInfo *game, BOOL initFlg)
     }
     return 0;
 }
+
+enum { PAT_MAKE_LIST_INIT, PAT_MAKE_PNT_LIST_SET_BEST_CLUB, PAT_MAKE_PNT_LIST_SET_BEST_POWER };
 
 /*
 ================
@@ -1288,32 +1292,32 @@ BOOL game_PatMakePntList(GameInfo *game, BOOL initFlg)
     cur_pos = plyr->ball.p;
 
     if (initFlg) {
-        prog_step = 0;
+        prog_step = PAT_MAKE_LIST_INIT;
         plyr->spnt_num = 0;
     }
 
     switch (prog_step) {
-    case 0:
+    case PAT_MAKE_LIST_INIT:
         spnt = &plyr->spnt[plyr->spnt_num];
         spnt->swing.club = CLUB_PUTTER;
-        spnt->swing.shot_situation = 15;
+        spnt->swing.shot_situation = SHOT_SITUATION_PUTTER25Y;
         spnt->pos = game->cup_p;
-        spnt->type = SHOT_ST;
+        spnt->type = BALL_STRAIGHT;
         RwV3dSub(&temp, &spnt->pos, &cur_pos);
         spnt->swing.ry = spnt->swing.theta = UTL_GetRotY(temp.x, temp.z);
         PLYR_GetGroundTheta(plyr, &spnt->swing, &plyr->ball.p);
         spnt->swing.ball = plyr->ball;
         spnt->swing.best_drive_shot = game_SetBestDriveShot(spnt, &cur_pos, &spnt->pos);
         game_SetBestClub(plyr, spnt, 1, 1);
-        prog_step = 1;
+        prog_step = PAT_MAKE_PNT_LIST_SET_BEST_CLUB;
         break;
-    case 1:
+    case PAT_MAKE_PNT_LIST_SET_BEST_CLUB:
         if (game_SetBestClub(plyr, spnt, 0, 1)) {
-            prog_step = 2;
+            prog_step = PAT_MAKE_PNT_LIST_SET_BEST_POWER;
             game_SetBestPowerPutting(plyr, spnt, 1);
         }
         return 0;
-    case 2:
+    case PAT_MAKE_PNT_LIST_SET_BEST_POWER:
         bestPowerRet = game_SetBestPowerPutting(plyr, spnt, 0);
         if (bestPowerRet == 1 || bestPowerRet == -1 || bestPowerRet == -2) {
             PLYR_ChkMotionType(&spnt->swing, plyr->no);
@@ -1378,7 +1382,7 @@ int game_GetSatisfactBallType(Plyr *plyr)
     float maxBonus = -1.0f;
     float bonus;
 
-    for (loop = 0; loop < 5; loop++) {
+    for (loop = 0; loop < BALL_TYPE_MAX; loop++) {
         bonus = PLYR_GetDistanceBonus(plyr, loop);
         if (bonus > maxBonus) {
             maxBonus = bonus;

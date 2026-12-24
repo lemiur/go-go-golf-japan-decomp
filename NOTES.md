@@ -26,8 +26,10 @@ Ten files call a function without a prototype, so a float travels as a double, o
 
 ## Open
 
-- **Names for the numbers.** The debug info has about 1,200 names of constants in enums without a tag (GAME_CAM_, L_FAIRWAY, PHASE_PL_, SWING_PHASE_, VAG_, and so on), in the European release as well.
-  `tools/extract.py` leaves them out, so `src/` has numbers or names of ours there (ATTR_, MEM_TYPE_, SHOT_, CALG_NO_).
+- **The names of constants** are recorded with their values and the files that had them (`include/constants.h`). Whether the original wrote the name or a number isn't: both compile to the same code. They were put in
+  by what each variable, parameter and table means. Where two enums mean the same (NOWPLAY_ and PLYR_TOUR_, HOLE_ and PLYR_HOLE_), the choice follows from which one the file had, or is a guess.
+  - No recorded name: 100 as a kind of ground, PlayerST, tokui_club, motion_type, best_shot, calg->mode, the numbers of the courses, and the steps in opModeSw2 to 8.
+  - 491 of the 1,657 names aren't used, some sets not at all: TMD_, PHASE_PL_, SYN_PORT, MIDI_SONG and MIDI_CH.
 - **Wording that the bytes don't settle:**
   - `if (0) { }` in game_CamFWFade2 (twice), MEM_Alloc and psDebugMessageHandler: all that is left is a jump to the next instruction. In the first and the last an empty `switch` gives
     the same; MEM_Alloc has the `if (0)` of Hard Hitter Japan's.

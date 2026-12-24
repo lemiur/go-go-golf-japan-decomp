@@ -1,6 +1,6 @@
 // cls.c -- hit tests against the ground and the trees of a hole
 //
-// The course is made of layers, one for each kind of ground: LAYER_DATA.attr says which (ATTR_... in library.h). A layer's
+// The course is made of layers, one for each kind of ground: LAYER_DATA.attr says which (L_...). A layer's
 // triangles are sorted into 8 x 8 boxes. cors.c reads all this; cls_layer has the layers in the order of cls_priority_tbl.
 
 #include "common.h"
@@ -85,7 +85,7 @@ static int cls_CheckGround(Cls *cls, LAYER_DATA *layer)
     p1_idx_z = MIN(7, MAX(0, (int) ((p1->z - layer->bbox.inf.z) / layer->div_len.z)));
     idx_dx = p0_idx_x <= p1_idx_x ? 1 : -1;
     idx_dz = p0_idx_z <= p1_idx_z ? 1 : -1;
-    if (layer->attr == ATTR_TEE) {
+    if (layer->attr == L_TEE) {
         x = 0;    // has no effect
     }
 
@@ -298,7 +298,7 @@ float CLS_GetPlayerHeight(Cls *cls, MagVec *Pos, float y_range)
             if (BestPos.y < cls_max_y) {
                 cls->attr = attr;
                 BestPos = cls->APos;
-                if (attr != ATTR_OB && attr != ATTR_ETCOB) {
+                if (attr != L_OB && attr != L_ETCOB) {
                     cls->layer = layer;
                 }
                 cls->attr = attr;
@@ -368,7 +368,7 @@ int CLS_HitCheck(Cls *cls, MagVec *P0, MagVec *P1)
                 skip_attr = attr;
             }
             if (cls_CheckGround(cls, layer)) {
-                if (attr != ATTR_OB && attr != ATTR_ETCOB) {
+                if (attr != L_OB && attr != L_ETCOB) {
                     cls->layer = layer;
                 }
                 cls->attr = attr;
@@ -470,7 +470,7 @@ void CLS_SetTreeSize(int tree_name_idx, int type, int kind, float height, float 
 CLS_CheckTree
 
 Returns 1 if the line from p0 to p1 goes into a tree, with the place and the direction outwards in cls. The attr is then
-ATTR_WOOD3D for the lowest part, the trunk, and ATTR_WOOD above it. A line whose ends are both inside a tree hits nothing.
+L_WOOD3D for the lowest part, the trunk, and L_WOOD above it. A line whose ends are both inside a tree hits nothing.
 
 A tree is a stack of up to 5 upright cylinders. Their radius is picked by the height of p1
 ================
@@ -507,7 +507,7 @@ int CLS_CheckTree(Cls *cls, MagVec *p0, MagVec *p1)
     d = UTL_GetDistance(p0, p1);
     for (i = 0; i < layernum;) {
         layer = CORS_GetLayerData(i);
-        if (layer->attr != ATTR_WOOD3D || layer->type == 'z') {
+        if (layer->attr != L_WOOD3D || layer->type == 'z') {
             layer++;    // has no effect here and below: the next round gets it by its number
             i++;
             continue;
@@ -572,7 +572,7 @@ int CLS_CheckTree(Cls *cls, MagVec *p0, MagVec *p1)
                                     cls->Normal.y = 0.0f;
                                     if (RwV3dDotProduct(&cls->Normal, &v) < 0.0f) {
                                         UTL_NormalVector(&cls->Normal, &cls->Normal);
-                                        cls->attr = h_idx == 0 ? ATTR_WOOD3D : ATTR_WOOD;
+                                        cls->attr = h_idx == 0 ? L_WOOD3D : L_WOOD;
                                         return 1;
                                     }
                                 }

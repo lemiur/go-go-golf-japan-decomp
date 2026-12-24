@@ -1,8 +1,8 @@
 // plyr.c -- the golfers: the motion of the swing, where they stand, their mistakes and their record
 //
-// swing.frame is the frame of the swing's motion that is shown. swing.swing_phase is 0 for the backswing, 1 at the top, 3
-// for the downswing and 4 after the impact. swing.motion_type is 0 on level ground, 1 to 3 on a slope and 5 for the putter.
-// The tables game_frame_swing_... are by charMotionType, which is 1 for the two women (players 2 and 5), and by the motion.
+// swing.frame is the frame of the swing's motion that is shown. swing.motion_type is 0 on level ground, 1 to 3 on a slope and 5
+// for the putter.
+// The tables game_frame_swing_... are by charMotionType, which is 1 for the two women (Reiko and Lily), and by the motion.
 
 #include "common.h"
 
@@ -98,11 +98,11 @@ BOOL PLYR_SwingMotion(Plyr *plyr)
         swing->swing_phase_stat = 1;
         swing->timer = 0;
         switch (swing->swing_phase) {
-        case 0:
+        case SWING_PHASE_BACKSWING:
             swing->swing_image_alpha = 0.0f;
             swing->swing_frame_step = swing->frame_best / 30.0f / backSwingMotionTime;
             break;
-        case 1:
+        case SWING_PHASE_BACKSWING_TOP:
             swing->swing_image_alpha = 0.0f;
             downSwingFrame = plyr_GetDownSwingStartFrame(swing);
             if (downSwingFrame != -1.0f && swing->club == CLUB_PUTTER) {
@@ -131,7 +131,7 @@ BOOL PLYR_SwingMotion(Plyr *plyr)
                 swing->swing_frame_skip = FALSE;
             }
             break;
-        case 3:
+        case SWING_PHASE_DOWNSWING:
             if (!swing->swing_frame_skip) {
                 break;
             }
@@ -141,7 +141,7 @@ BOOL PLYR_SwingMotion(Plyr *plyr)
                 swing->swing_frame_step = (swing->frame_impact - swing->frame) / (downSwingMotionTime * 30.0f);
             }
             break;
-        case 4:
+        case SWING_PHASE_FOLLOWTHROW:
             break;
         }
     }
@@ -157,24 +157,24 @@ BOOL PLYR_SwingMotion(Plyr *plyr)
     }
 
     switch (swing->swing_phase) {
-    case 0:
+    case SWING_PHASE_BACKSWING:
         if (swing->frame >= swing->frame_max + 3.0f) {
             ret = 1;
         }
         break;
-    case 1:
+    case SWING_PHASE_BACKSWING_TOP:
         if (swing->timer >= backSwingTopMotionTime * 30.0f) {
-            swing->swing_phase = 3;
+            swing->swing_phase = SWING_PHASE_DOWNSWING;
             swing->swing_phase_stat = 0;
         }
         break;
-    case 3:
+    case SWING_PHASE_DOWNSWING:
         if (PLYR_ChkSwingFrame(swing, swing->frame_impact)) {
-            swing->swing_phase = 4;
+            swing->swing_phase = SWING_PHASE_FOLLOWTHROW;
             swing->swing_phase_stat = 0;
         }
         break;
-    case 4:
+    case SWING_PHASE_FOLLOWTHROW:
         break;
     }
 
@@ -362,7 +362,7 @@ int PLYR_DataCheck(Plyr *plyr)
         plyr->pd->Shotnum++;
         break;
     case CLUB_PUTTER:
-        if (shot_attr == ATTR_GREEN) {
+        if (shot_attr == L_GREEN) {
             plyr->pd->PatNum++;
         }
         break;
@@ -371,7 +371,7 @@ int PLYR_DataCheck(Plyr *plyr)
         break;
     }
 
-    if (shot_attr != ATTR_GREEN && (stop_attr == ATTR_GREEN || stop_attr == ATTR_CUP)) {
+    if (shot_attr != L_GREEN && (stop_attr == L_GREEN || stop_attr == L_CUP)) {
         par = plyr->par_count;
         par -= plyr->pl_count;
         if (par >= 3) {
@@ -558,15 +558,15 @@ void PLYR_ChkMotionType(PlyrSwing *swing, int plyrNo)
     }
 
     switch (plyrNo) {
-    case 0:
-    case 1:
-    case 3:
-    case 4:
-    case 6:
+    case GOLF_PLAYER_ARASHI:
+    case GOLF_PLAYER_SHINGO:
+    case GOLF_PLAYER_RIKIYA:
+    case GOLF_PLAYER_KANZO:
+    case GOLF_PLAYER_WARREN:
         charMotionType = 0;
         break;
-    case 2:
-    case 5:
+    case GOLF_PLAYER_REIKO:
+    case GOLF_PLAYER_LILY:
         charMotionType = 1;
         break;
     default:
@@ -668,14 +668,14 @@ float plyr_GetRotateAdjust(int shot_attr, int club)
     k = 1.0f;
 
     switch (shot_attr) {
-    case ATTR_TEE:
+    case L_TEE:
         break;
-    case ATTR_FAIRWAY:
+    case L_FAIRWAY:
         break;
-    case ATTR_GREENEDGE:
+    case L_GREENEDGE:
         k *= 0.9f;
         break;
-    case ATTR_FAIRWAYEDGE:
+    case L_FAIRWAYEDGE:
         k *= 0.85f;
         break;
     default:
@@ -710,23 +710,23 @@ void PLYR_ShtRotateDataSet(PlyrSwing *swing)
         }
 
         switch (swing->shot_type) {
-        case SHOT_ST:
+        case BALL_STRAIGHT:
             SET_VECTOR(&ipc->axis, 1.0f, 0.0f, 0.0f);
             ipc->rs = 2000.0f;
             break;
-        case SHOT_DR:
+        case BALL_DRAW:
             SET_VECTOR(&ipc->axis, 1.0f, 2.0f, 0.0f);
             ipc->rs = 1000.0f;
             break;
-        case SHOT_FD:
+        case BALL_FADE:
             SET_VECTOR(&ipc->axis, 1.0f, -2.0f, 0.0f);
             ipc->rs = 1000.0f;
             break;
-        case SHOT_HI:
+        case BALL_HIGH:
             SET_VECTOR(&ipc->axis, 1.0f, 0.0f, 0.0f);
             ipc->rs = 3000.0f;
             break;
-        case SHOT_LO:
+        case BALL_LOW:
             SET_VECTOR(&ipc->axis, 1.0f, 0.0f, 0.0f);
             ipc->rs = 2000.0f;
             break;
@@ -735,13 +735,13 @@ void PLYR_ShtRotateDataSet(PlyrSwing *swing)
             ipc->rs = 0.0f;
             break;
         }
-        if (swing->shot_type == SHOT_DR || swing->shot_type == SHOT_FD) {
+        if (swing->shot_type == BALL_DRAW || swing->shot_type == BALL_FADE) {
             k = CLUB_GetSideSpinPower(swing->club);
-        } else if (swing->shot_type == SHOT_HI) {
+        } else if (swing->shot_type == BALL_HIGH) {
             k = CLUB_GetBackSpinPower(swing->club);
-        } else if (swing->shot_type == SHOT_ST) {
+        } else if (swing->shot_type == BALL_STRAIGHT) {
             k = CLUB_GetStraightSpinPower(swing->club);
-        } else if (swing->shot_type == SHOT_LO) {
+        } else if (swing->shot_type == BALL_LOW) {
             k = CLUB_GetStraightSpinPower(swing->club);
         } else {
             k = 0.0f;
@@ -770,7 +770,7 @@ void PLYR_HoleOut(Plyr *plyr)
     plyr->pd->Score[plyr->hole] = plyr->pl_count;
 
     plyr->pl_totalScore += result;
-    plyr->pd->Status = 1;
+    plyr->pd->Status = PLYR_HOLE_OUT;
     plyr->pd->Holenum++;
     plyr->remain = 0.0f;
 }
@@ -779,7 +779,7 @@ void PLYR_HoleOut(Plyr *plyr)
 ================
 PLYR_MatchPointDataSet
 
-Match play: enters who has won the hole. NOTE: main_CheckCommonPlayer makes PlayerType 4 for everybody, so both
+Match play: enters who has won the hole. NOTE: main_CheckCommonPlayer makes everybody Kanzo by PlayerType, so both
 entries would go to one player
 ================
 */
@@ -826,19 +826,19 @@ static int plyr_JyukuExpUp(Plyr *plyr)
     tama = plyr->swing.shot_type;
 
     switch (tama) {
-    case SHOT_ST:
+    case BALL_STRAIGHT:
         pt = &plyr->pd->Straight;
         break;
-    case SHOT_DR:
+    case BALL_DRAW:
         pt = &plyr->pd->Draw;
         break;
-    case SHOT_FD:
+    case BALL_FADE:
         pt = &plyr->pd->Fade;
         break;
-    case SHOT_HI:
+    case BALL_HIGH:
         pt = &plyr->pd->High;
         break;
-    case SHOT_LO:
+    case BALL_LOW:
         pt = &plyr->pd->Low;
         break;
     default:
@@ -889,13 +889,13 @@ int plyr_GrowUpCheck(Plyr *plyr, int attr)
     score = plyr->pl_count;
 
     switch (attr) {
-    case ATTR_GREEN:
-    case ATTR_CUP:
+    case L_GREEN:
+    case L_CUP:
         if (kitei - score >= 3) {
             return 1;
         }
         break;
-    case ATTR_FAIRWAY:
+    case L_FAIRWAY:
         if (kitei - score >= 4) {
             return 1;
         }
@@ -918,19 +918,19 @@ float PLYR_GetDistanceBonus(Plyr *plyr, int shot_type)
     BallAbirity ability;
 
     switch (shot_type) {
-    case SHOT_ST:
+    case BALL_STRAIGHT:
         ability = plyr->pd->Straight;
         break;
-    case SHOT_DR:
+    case BALL_DRAW:
         ability = plyr->pd->Draw;
         break;
-    case SHOT_FD:
+    case BALL_FADE:
         ability = plyr->pd->Fade;
         break;
-    case SHOT_HI:
+    case BALL_HIGH:
         ability = plyr->pd->High;
         break;
-    case SHOT_LO:
+    case BALL_LOW:
         ability = plyr->pd->Low;
         break;
     default:

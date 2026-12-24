@@ -13,6 +13,10 @@
 #include "common.h"
 #undef GsRVIEWUNIT
 
+enum {
+    PRIM_POINT, PRIM_LINE, PRIM_LINESTRIP, PRIM_TRIANGLE, PRIM_TRIANGLESTRIP, PRIM_TRIANGLEFAN, PRIM_SPRITE
+};
+
 typedef struct {
     VECTOR yd;                                      // 0x0
     VECTOR zd;                                      // 0x10

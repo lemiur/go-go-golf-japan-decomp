@@ -4,13 +4,18 @@
 
 #include "common.h"
 
+enum {
+    SPR_STR_RESULT, SPR_STR_OVERBOARD, SPR_STR_UNDERBOARD, SPR_STR_CUPNAME, SPR_STR_HOLE, SPR_OBJ_BACK,
+    MAX_SPR_HR
+};
+
 static int hr_backtrans = 0;       // alpha of the fields for the scores
 static int hr_mojitrans = 0;       // alpha of the hole numbers and the other words
 static float hr_name_size = 0.0f;
 static int hr_scr_cnt = 0;         // how many scores are there
 // where the moving parts are: the titles (x of 0, y of 4), the rows of holes (x of 1 and 2), the cup (x of 3), and how high
 // the fields are (y of 5)
-static GameSprParam hr_param[6];
+static GameSprParam hr_param[MAX_SPR_HR];
 
 /*
 ================
@@ -22,8 +27,8 @@ static void game_HrDispTitle(float y, float x)
     LocalSpr hole;
     LocalSpr result;
 
-    SPR_SetSprInfo(0, 17, &hole);
-    SPR_SetSprInfo(0, 18, &result);
+    SPR_SetSprInfo(0, TI_HOLE, &hole);
+    SPR_SetSprInfo(0, TI_RESULT, &result);
 
     SPR_NormSpr(&hole, 96, 0, 10.0f, y);
 
@@ -88,10 +93,10 @@ static void game_HrDispHole(int trans, float ox, float ux)
     LocalSpr bar3;
     LocalSpr bar4;
 
-    SPR_SetSprInfo(0, 7, &bar1);
-    SPR_SetSprInfo(0, 8, &bar2);
-    SPR_SetSprInfo(0, 9, &bar3);
-    SPR_SetSprInfo(0, 10, &bar4);
+    SPR_SetSprInfo(0, BAR_01, &bar1);
+    SPR_SetSprInfo(0, BAR_02, &bar2);
+    SPR_SetSprInfo(0, BAR_03, &bar3);
+    SPR_SetSprInfo(0, BAR_04, &bar4);
 
     SPR_NormSpr(&bar1, trans, 0, ox, 64.0f);
     SPR_NormSpr(&bar1, trans, 0, ux, 248.0f);
@@ -118,11 +123,11 @@ static void game_HrDispTournament(GameInfo *game, int trans, float x)
     int i;    // unused in the original as well: the debug info lists it and the stack frame has room for it
     LocalSpr cup;
 
-    if (GLB_common->gameMode == 1 || GLB_common->gameMode == 2) {
+    if (GLB_common->gameMode == GAMEV_MATCH || GLB_common->gameMode == GAMEV_STO) {
         return;
     }
 
-    SPR_SetSprInfo(1, 0, &cup);
+    SPR_SetSprInfo(1, SC_CUPNAME, &cup);
     SPR_NormSpr(&cup, trans, 0, x, 13.0f);
 }
 
@@ -142,7 +147,7 @@ static void game_HrDispHoleInfo(int trans)
     LocalSpr par;
     int i;
 
-    SPR_SetSprInfo(0, 19, &hl_num);
+    SPR_SetSprInfo(0, HL_NUM, &hl_num);
     hl_num.w = 19.0f;
 
     i = 0;
@@ -155,10 +160,10 @@ static void game_HrDispHoleInfo(int trans)
         i++;
     }
 
-    SPR_SetSprInfo(0, 13, &in);
-    SPR_SetSprInfo(0, 14, &out);
-    SPR_SetSprInfo(0, 15, &sco);
-    SPR_SetSprInfo(0, 16, &par);
+    SPR_SetSprInfo(0, TX01_IN, &in);
+    SPR_SetSprInfo(0, TX02_OUT, &out);
+    SPR_SetSprInfo(0, TX03_SCO, &sco);
+    SPR_SetSprInfo(0, TX05_PAR, &par);
 
     SPR_NormSpr(&in, trans, 0, 496.0f, 263.0f);
     SPR_NormSpr(&out, trans, 0, 488.0f, 79.0f);
@@ -209,18 +214,18 @@ void game_ScoreBoardInit(GameInfo *game, Tsk *tsk)
     cup = game_NowPlayChk(game);
 
     SPR_ClrRasterData();
-    game_ReadTexture(game, 3, -1);
-    game_ReadTexture(game, 7, cup);
+    game_ReadTexture(game, GAME_STX_H_RES, -1);
+    game_ReadTexture(game, GAME_STX_CUP, cup);
 
     memset(hr_param, 0, sizeof(hr_param));
 
-    hr_param[0].x = 640.0f;
-    hr_param[1].x = -577.0f;
-    hr_param[2].x = 640.0f;
-    hr_param[3].x = 640.0f;
+    hr_param[SPR_STR_RESULT].x = 640.0f;
+    hr_param[SPR_STR_OVERBOARD].x = -577.0f;
+    hr_param[SPR_STR_UNDERBOARD].x = 640.0f;
+    hr_param[SPR_STR_CUPNAME].x = 640.0f;
 
-    hr_param[4].y = 448.0f;
-    hr_param[5].y = 0.0f;
+    hr_param[SPR_STR_HOLE].y = 448.0f;
+    hr_param[SPR_OBJ_BACK].y = 0.0f;
 
     hr_backtrans = 0;
     hr_mojitrans = 0;
@@ -246,29 +251,29 @@ void game_ScoreBoardTsk01(GameInfo *game, Tsk *tsk)
 
     SPR_SetDefaultRenderState();
 
-    game_HrDispTitle(hr_param[4].y, hr_param[0].x);
+    game_HrDispTitle(hr_param[SPR_STR_HOLE].y, hr_param[SPR_STR_RESULT].x);
 
     trans = hr_backtrans;
 
-    game_HrDispBoard(trans, hr_param[5].y);
+    game_HrDispBoard(trans, hr_param[SPR_OBJ_BACK].y);
 
-    game_HrDispHole(255, hr_param[1].x, hr_param[2].x);
+    game_HrDispHole(255, hr_param[SPR_STR_OVERBOARD].x, hr_param[SPR_STR_UNDERBOARD].x);
 
     trans = hr_mojitrans;
 
-    game_HrDispTournament(game, trans, hr_param[3].x);
+    game_HrDispTournament(game, trans, hr_param[SPR_STR_CUPNAME].x);
 
     game_HrDispHoleInfo(trans);
 
     i = 0;
 
-    i += game_SprChkSub(&hr_param[0].x, 10.0f, 60.0f);
+    i += game_SprChkSub(&hr_param[SPR_STR_RESULT].x, 10.0f, 60.0f);
 
-    i += game_SprChkAdd(&hr_param[1].x, 63.0f, 60.0f);
+    i += game_SprChkAdd(&hr_param[SPR_STR_OVERBOARD].x, 63.0f, 60.0f);
 
-    i += game_SprChkSub(&hr_param[2].x, 63.0f, 60.0f);
+    i += game_SprChkSub(&hr_param[SPR_STR_UNDERBOARD].x, 63.0f, 60.0f);
 
-    i += game_SprChkAdd(&hr_param[4].y, 83.0f, 60.0f);
+    i += game_SprChkAdd(&hr_param[SPR_STR_HOLE].y, 83.0f, 60.0f);
     if (i < 4) {
         return;
     }
@@ -285,16 +290,16 @@ void game_ScoreBoardTsk01(GameInfo *game, Tsk *tsk)
 
     i += game_SprChkSub(&hr_name_size, 1.0f, 0.1f);
 
-    i += game_SprChkAdd(&hr_param[5].y, 134.0f, 60.0f);
+    i += game_SprChkAdd(&hr_param[SPR_OBJ_BACK].y, 134.0f, 60.0f);
 
-    i += game_SprChkSub(&hr_param[3].x, 160.0f, 60.0f);
+    i += game_SprChkSub(&hr_param[SPR_STR_CUPNAME].x, 160.0f, 60.0f);
     if (i < 4) {
         hr_scr_cnt = 0;
         return;
     }
 
     switch (GLB_common->gameMode) {
-    case 1:
+    case GAMEV_MATCH:
         hr_scr_cnt = game_SprPlayerMatchCalc(game, hr_scr_cnt);
         break;
     default:

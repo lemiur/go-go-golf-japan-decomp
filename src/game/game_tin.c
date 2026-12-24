@@ -18,8 +18,8 @@ static void game_TiDispBack(void)
     LocalSpr spL;
     LocalSpr spR;
 
-    SPR_SetSprInfo(2, 0, &spL);
-    SPR_SetSprInfo(3, 0, &spR);
+    SPR_SetSprInfo(2, TI_BACK_L, &spL);
+    SPR_SetSprInfo(3, TI_BACK_R, &spR);
 
     SPR_NormSpr(&spL, 255, 0, 1.0f, 0.0f);
     SPR_NormSpr(&spR, 255, 0, 320.0f, 0.0f);
@@ -35,7 +35,7 @@ static void game_TiDispTournament(int alpha)
     LocalSpr str;    // unused in the original as well: the debug info lists it and the stack frame has room for it
     LocalSpr cup;
 
-    SPR_SetSprInfo(4, 0, &cup);
+    SPR_SetSprInfo(4, TI_CUPNAME, &cup);
 
     SPR_NormSpr(&cup, alpha, 0, 160.0f, 60.0f);
 }
@@ -66,11 +66,11 @@ static void game_TiDispMoney(GameInfo *game, int alpha)
         gaku = 10000;
     }
 
-    SPR_SetSprInfo(0, 4, &suji);
-    SPR_SetSprInfo(0, 5, &total);
-    SPR_SetSprInfo(0, 7, &oku);
-    SPR_SetSprInfo(0, 6, &yen);
-    SPR_SetSprInfo(0, i + 8, &par);
+    SPR_SetSprInfo(0, S04_SUJI, &suji);
+    SPR_SetSprInfo(0, S01_GAK, &total);
+    SPR_SetSprInfo(0, S03_OKU, &oku);
+    SPR_SetSprInfo(0, S02_MAN, &yen);
+    SPR_SetSprInfo(0, i + HOLE1, &par);
     suji.w = 32.0f;
 
     SPR_NormSpr(&par, alpha, 0, 390.0f, 190.0f);
@@ -128,17 +128,17 @@ static void game_TiDispPlayer(int alpha)
     int max;
     int cnt = 0;
 
-    SPR_SetSprInfo(1, 8, &str);
+    SPR_SetSprInfo(1, M01_SHU, &str);
     SPR_NormSpr(&str, alpha, 0, 456.0f, 252.0f);
 
     j = 0;
 
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < GOLF_PLAYER_MAX; i++) {
         if (GLB_common->Player[i].PlayerST == 0) {
             pno = i;
         } else if (GLB_common->Player[i].PlayerST == 1) {
             no[j] = GLB_common->Player[i].no;
-            SPR_SetSprInfo(1, 6, &player[j]);
+            SPR_SetSprInfo(1, MEM6, &player[j]);
             player[j].h = 20.0f;
             SPR_NormSprUVOfst(&player[j], alpha, 0, 460.0f, j * 20 + 280, 0.0f, no[j] * 20);
             j++;
@@ -174,7 +174,7 @@ static void game_TiDispPlayer(int alpha)
     }
     for (i = 0; i < 3; i++) {
         if (no[i] == -1) {
-            SPR_SetSprInfo(1, 0, &player[i]);
+            SPR_SetSprInfo(1, MEM0, &player[i]);
             player[i].h = 20.0f;
             SPR_NormSprUVOfst(&player[i], alpha, 0, 460.0f, i * 20 + 280, 0.0f, i * 20);
         } else if (i > cnt - 1) {
@@ -211,7 +211,7 @@ static void game_TiDispNowLoading(int alpha)
 {
     LocalSpr str;
 
-    SPR_SetSprInfo(1, 7, &str);
+    SPR_SetSprInfo(1, LOADING, &str);
 
     SPR_NormSpr(&str, alpha, 0, 316.0f, 366.0f);
 }
@@ -233,9 +233,9 @@ void game_TourInfoInit(GameInfo *game, Tsk *tsk)
     i = game->course * 2;
 
     SPR_ClrRasterData();
-    game_ReadTexture(game, 1, -1);
-    game_ReadTexture(game, i + 8, -1);
-    game_ReadTexture(game, 7, cup);
+    game_ReadTexture(game, GAME_STX_TOUR, -1);
+    game_ReadTexture(game, i + GAME_STX_BACK1, -1);
+    game_ReadTexture(game, GAME_STX_CUP, cup);
 
     ti_alpha = 0;
 }

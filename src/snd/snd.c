@@ -211,7 +211,7 @@ void SND_SetMidiValue(int port, int value, int category)
     sdvol.port = port;
     sdvol.delta = 0;
     sdvol.after = 0;
-    sdvol.type = 0;
+    sdvol.type = TYPE_LINER;
     sdvol.chan = 1;
     sdvol.category = category;
     ezMidi(0x90F0, (int) &sdvol);
@@ -221,8 +221,8 @@ void SND_SetMidiValue(int port, int value, int category)
 ================
 SND_FadeMidiValue
 
-Lets a value go from curvol to endvol. category is 0 for the expression (a volume), 1 for the pan and 2 for the pitch bend, by
-an enum in the debug info. The callers give the number of a sound effect as port, and category 0
+Lets a value go from curvol to endvol. category is CATEGORY_... The expression is a volume. The callers give the
+number of a sound effect as port, and the expression
 ================
 */
 void SND_FadeMidiValue(int port, int curvol, int endvol, int delt, int after, int type, int category)

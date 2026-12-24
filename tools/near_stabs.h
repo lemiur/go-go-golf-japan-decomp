@@ -14,7 +14,7 @@ typedef struct Type Type;
 typedef struct {
     const char *name;
     Type *type;
-    int bit, bits;                                           // position and width
+    int bit, bits;                                           // position and width; bit: an enumerator's value
 } Member;
 
 enum { K_UNKNOWN, K_ALIAS, K_VOID, K_BASE, K_POINTER, K_FUNCTION, K_ARRAY, K_STRUCT, K_UNION, K_ENUM, K_XREF };
@@ -76,6 +76,8 @@ typedef struct {
     int ntag;
     Type **typedefs;                                         // every typedef, once for each file that has it
     int ntypedef;
+    Type **constants;                                        // every enum without a tag, once for each file that has it, used or not
+    int nconstants;
 } Debug;
 
 // Make room for one more item. The room doubles, so only 0 and powers of two from 16 up reallocate.
@@ -249,7 +251,11 @@ static Type *read_type(TypeTable *tt, const char **at, Type *into)
     case 'e':
         t->kind = K_ENUM;
         while (*p && *p != ';') {
-            p = upto(tt, p, ',');
+            const char *q = upto(tt, p, ':');
+            Member m = {cut(p, q), NULL, *q ? (int) strtol(q + 1, NULL, 10) : 0, 0};
+            GROW(t->member, t->nmember);
+            t->member[t->nmember++] = m;
+            p = upto(tt, q, ',');
             p += *p != 0;
         }
         p += *p != 0;
@@ -590,6 +596,11 @@ static int debug_load(Debug *d, const Elf *e)
                 }
                 Type *t = read_type(&tt, &p, NULL);
                 int blank = name[strspn(name, " ")] == 0;
+                if (blank && t->kind == K_ENUM) {
+                    t->file = file;
+                    GROW(d->constants, d->nconstants);
+                    d->constants[d->nconstants++] = t;
+                }
                 if (!blank && tag) {
                     t->name = name;
                     t->is_tag = 1;

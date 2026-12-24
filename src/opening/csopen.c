@@ -24,9 +24,9 @@ void PlayerDataInit(void)
     u_char nowpbuf[7] = { 1, 1, 1, 2, 2, 5, 5 };
 
     for (i = 0; i < 7; i++) {
-        common.Player[i].Status = 2;
+        common.Player[i].Status = HOLE_EXIST;
 
-        common.Player[i].Ope_Method = 0;
+        common.Player[i].Ope_Method = PRIM_ITEM_CON1;
 
         strcpy(common.Player[i].strName, PlayerInitData0[i].strName);
 
@@ -47,10 +47,10 @@ void PlayerDataInit(void)
         common.Player[i].Low.JyukuExp = 20.0f;
         common.Player[i].Low.Soshitsu = PlayerInitData0[i].ball5_so;
 
-        for (s = 0; s < 15; s++) {
+        for (s = 0; s < CLUB_MAX; s++) {
             common.Player[i].HavingClub[s] = 1;
         }
-        common.Player[i].HavingClub[13] = 0;
+        common.Player[i].HavingClub[APPROACH_W] = 0;
 
         common.Player[i].Points = 0;
 
@@ -175,7 +175,7 @@ void NpcDataInit(void)
         common.NpcPlayer[i].ShotPatnum = 0;
 
         common.NpcPlayer[i].DriverDistance = 0;
-        common.NpcPlayer[i].NowPlay = 0;
+        common.NpcPlayer[i].NowPlay = NOWPLAY_NOT;
         common.NpcPlayer[i].EagleNum = 0;
         common.NpcPlayer[i].BdNum = 0;
         common.NpcPlayer[i].ParNum = 0;
@@ -200,6 +200,11 @@ void NpcDataInit(void)
         common.NpcPlayer[i].rankInfo = 0;
     }
 }
+
+enum {
+    SP_BACK, SP_GOLF, SP_SEL0, SP_SELW, SP_FCE0, SP_TOKU, SP_BALL, SP_CHR0, SP_CHR1, SP_CHR2, SP_CHR3,
+    SP_MTAL, SP_MTA0, SP_MTA1, SP_MTA2, SP_MTA3, SP_PLL0, SP_NAM0, SP_NAM1
+};
 
 static ObjIni ObjData[] = {
     { "same/gt_logo", 0.5f, 0.1f, 1.0f, 1.0f, 0, -1 },
@@ -277,11 +282,11 @@ Puts character ms's name at place dt. fg is the viewf of the picture
 */
 void SetName(RwInt32 dt, RwInt32 ms, RwInt32 fg)
 {
-    MoveTexture(ObjNo[18] + dt, ObjNo[17] + ms);
-    TexCntReset(ObjNo[18] + dt);
-    obj[ObjNo[18] + dt].scrPx = NamePos[dt * 2];
-    obj[ObjNo[18] + dt].scrPy = NamePos[dt * 2 + 1];
-    obj[ObjNo[18] + dt].viewf = fg;
+    MoveTexture(ObjNo[SP_NAM1] + dt, ObjNo[SP_NAM0] + ms);
+    TexCntReset(ObjNo[SP_NAM1] + dt);
+    obj[ObjNo[SP_NAM1] + dt].scrPx = NamePos[dt * 2];
+    obj[ObjNo[SP_NAM1] + dt].scrPy = NamePos[dt * 2 + 1];
+    obj[ObjNo[SP_NAM1] + dt].viewf = fg;
 }
 
 /*
@@ -302,7 +307,7 @@ RwInt32 CheckCharMask(void)
     lock = 0;
     for (ii = 0; ii < 4; ii++) {
         if (ii != opNextStep) {
-            if (Controller[ii] != 5) {
+            if (Controller[ii] != PRIM_ITEM_NON) {
                 if (Use[ii] == opSideStep) {
                     jj = 128;
                     lock = 1;
@@ -310,7 +315,7 @@ RwInt32 CheckCharMask(void)
             }
         }
     }
-    ost = &obj[ObjNo[4] + opSideStep];
+    ost = &obj[ObjNo[SP_FCE0] + opSideStep];
     ost->color.red = ost->color.green = ost->color.blue = jj;
 
     return lock;
@@ -353,7 +358,7 @@ void opgCharSelect(void)
         }
         // each place that isn't empty starts with a character of its own, and the first of them begins
         for (ii = 0; ii < 4; ii++) {
-            if (Controller[ii] != 5) {
+            if (Controller[ii] != PRIM_ITEM_NON) {
                 Set[ii] = pl;
                 if (pl == 0) {
                     opNextStep = ii;
@@ -362,32 +367,32 @@ void opgCharSelect(void)
             }
         }
 
-        ObjNo[1] = TextureSetAll(ObjData, 1);
-        ObjNo[2] = TextureSetAll(&ObjData[1], 1);
-        CopyTexture(ObjNo[2], 2, 0);
-        ObjNo[3] = TextureSetAll(&ObjData[2], 1);
-        ObjNo[4] = CharaReadNext(Cfile, 7);
-        ObjNo[5] = CharaReadNext(Tfile, 3);
-        CopyTexture(ObjNo[5], 2, 0);
-        ObjNo[6] = CharaReadNext(Bfile, 5);
-        CopyTexture(ObjNo[6], 2, 0);
-        ObjNo[7] = CharaReadDisk(Dfile, 7);
+        ObjNo[SP_GOLF] = TextureSetAll(ObjData, 1);
+        ObjNo[SP_SEL0] = TextureSetAll(&ObjData[1], 1);
+        CopyTexture(ObjNo[SP_SEL0], 2, 0);
+        ObjNo[SP_SELW] = TextureSetAll(&ObjData[2], 1);
+        ObjNo[SP_FCE0] = CharaReadNext(Cfile, 7);
+        ObjNo[SP_TOKU] = CharaReadNext(Tfile, 3);
+        CopyTexture(ObjNo[SP_TOKU], 2, 0);
+        ObjNo[SP_BALL] = CharaReadNext(Bfile, 5);
+        CopyTexture(ObjNo[SP_BALL], 2, 0);
+        ObjNo[SP_CHR0] = CharaReadDisk(Dfile, 7);
         for (ii = 1; ii < 4; ii++) {
-            ObjNo[ii + 7] = ObjNo[7] + ii * 7;
+            ObjNo[ii + SP_CHR0] = ObjNo[SP_CHR0] + ii * 7;
             for (jj = 0; jj < 7; jj++) {
-                MoveTexture(ObjNo[ii + 7] + jj, ObjNo[7] + jj);
+                MoveTexture(ObjNo[ii + SP_CHR0] + jj, ObjNo[SP_CHR0] + jj);
             }
         }
-        ObjNo[11] = ReadTexture("same/metalb");
-        ObjNo[12] = CopyTexture(ObjNo[11], 4, 0);
+        ObjNo[SP_MTAL] = ReadTexture("same/metalb");
+        ObjNo[SP_MTA0] = CopyTexture(ObjNo[SP_MTAL], 4, 0);
         for (ii = 0; ii < 4; ii++) {
-            MetalSet(ObjNo[12] + ii, Pos[ii]);
+            MetalSet(ObjNo[SP_MTA0] + ii, Pos[ii]);
         }
-        ObjNo[16] = TextureSetAll(&ObjData[3], 4);
-        ObjNo[17] = CharaReadNext(Nfile, 7);
-        ObjNo[18] = SearchTex();
+        ObjNo[SP_PLL0] = TextureSetAll(&ObjData[3], 4);
+        ObjNo[SP_NAM0] = CharaReadNext(Nfile, 7);
+        ObjNo[SP_NAM1] = SearchTex();
         for (ii = 0; ii < 4; ii++) {
-            if (Controller[ii] != 5) {
+            if (Controller[ii] != PRIM_ITEM_NON) {
                 SetName(ii, Set[ii], -1);
             }
         }
@@ -398,28 +403,28 @@ void opgCharSelect(void)
         printf("----------------------------------------------------\n");
         printf("--- キャラクター選択                             ---\n");
         printf("----------------------------------------------------\n");
-        GSND_PlaySe(0);
+        GSND_PlaySe(SHUHEN_CHASEL_IN);
         for (ii = 0; ii < 4; ii++) {
-            obj[ObjNo[16] + ii].sound = 1;
+            obj[ObjNo[SP_PLL0] + ii].sound = SHUHEN_CHASEL_APEAR;
         }
         opModeSw2++;
         break;
     case 2:    // everything comes in
     skip2:
-        Fade_Inn(ObjNo[1], 60, 30);
-        CharSel3(ObjNo[2], 1, 60);
+        Fade_Inn(ObjNo[SP_GOLF], 60, 30);
+        CharSel3(ObjNo[SP_SEL0], 1, 60);
         jj = 60;
         kk = 0;
         for (ii = 0; ii < 4; ii++) {
-            if (Controller[ii] != 5) {
-                MetalMov(ObjNo[12] + ii, Pos[ii], 30, 1);
-                CharaDiskMov(ObjNo[ii + 7], Pos[ii], Set[ii], 30, 1);
-                Fade_Inn(ObjNo[18] + ii, 90, 30);
-                if (Controller[ii] != 5) {    // always true here
+            if (Controller[ii] != PRIM_ITEM_NON) {
+                MetalMov(ObjNo[SP_MTA0] + ii, Pos[ii], 30, 1);
+                CharaDiskMov(ObjNo[ii + SP_CHR0], Pos[ii], Set[ii], 30, 1);
+                Fade_Inn(ObjNo[SP_NAM1] + ii, 90, 30);
+                if (Controller[ii] != PRIM_ITEM_NON) {    // always true here
                     if (ii & 1) {
-                        MoveRinn(ObjNo[16] + ii, jj, 30);
+                        MoveRinn(ObjNo[SP_PLL0] + ii, jj, 30);
                     } else {
-                        MoveLinn(ObjNo[16] + ii, jj, 30);
+                        MoveLinn(ObjNo[SP_PLL0] + ii, jj, 30);
                     }
                     jj += 10;
                     kk = ii;
@@ -427,8 +432,8 @@ void opgCharSelect(void)
             }
         }
 
-        if (obj[ObjNo[18] + kk].flags) {
-            obj[ObjNo[3]].viewf = -1;
+        if (obj[ObjNo[SP_NAM1] + kk].flags) {
+            obj[ObjNo[SP_SELW]].viewf = -1;
             opModeSw2++;
         } else if (ViewSkip) {
             goto skip2;
@@ -438,43 +443,43 @@ void opgCharSelect(void)
         opSideStep = Set[opNextStep];
 
         for (ii = 0; ii < 7; ii++) {
-            ost = &obj[ObjNo[4] + ii];
+            ost = &obj[ObjNo[SP_FCE0] + ii];
             ost->color.red = ost->color.green = ost->color.blue = 255;
         }
 
         lock = CheckCharMask();
 
         for (ii = 0; ii < 7; ii++) {
-            obj[ObjNo[4] + ii].scrPx = FacePos[opNextStep * 2];
-            obj[ObjNo[4] + ii].scrPy = FacePos[opNextStep * 2 + 1];
-            obj[ObjNo[4] + ii].scrRv = opNextStep & 1;
-            obj[ObjNo[4] + ii].viewf = -1;
+            obj[ObjNo[SP_FCE0] + ii].scrPx = FacePos[opNextStep * 2];
+            obj[ObjNo[SP_FCE0] + ii].scrPy = FacePos[opNextStep * 2 + 1];
+            obj[ObjNo[SP_FCE0] + ii].scrRv = opNextStep & 1;
+            obj[ObjNo[SP_FCE0] + ii].viewf = -1;
         }
 
         for (ii = 0; ii < 3; ii++) {
-            obj[ObjNo[5] + ii].scrPx = TokuPos[opNextStep * 2];
-            obj[ObjNo[5] + ii].scrPy = TokuPos[opNextStep * 2 + 1];
-            obj[ObjNo[5] + ii].viewf = -1;
+            obj[ObjNo[SP_TOKU] + ii].scrPx = TokuPos[opNextStep * 2];
+            obj[ObjNo[SP_TOKU] + ii].scrPy = TokuPos[opNextStep * 2 + 1];
+            obj[ObjNo[SP_TOKU] + ii].viewf = -1;
         }
-        MoveTexture(ObjNo[5] + 3, ObjNo[5] + (PlayerInitData0[opSideStep].tokui_club - 1));
+        MoveTexture(ObjNo[SP_TOKU] + 3, ObjNo[SP_TOKU] + (PlayerInitData0[opSideStep].tokui_club - 1));
 
         for (ii = 0; ii < 5; ii++) {
-            obj[ObjNo[6] + ii].scrPx = BallPos[opNextStep * 2];
-            obj[ObjNo[6] + ii].scrPy = BallPos[opNextStep * 2 + 1];
-            obj[ObjNo[6] + ii].viewf = -1;
+            obj[ObjNo[SP_BALL] + ii].scrPx = BallPos[opNextStep * 2];
+            obj[ObjNo[SP_BALL] + ii].scrPy = BallPos[opNextStep * 2 + 1];
+            obj[ObjNo[SP_BALL] + ii].viewf = -1;
         }
-        MoveTexture(ObjNo[6] + 5, ObjNo[6] + PlayerInitData0[opSideStep].tokui);
+        MoveTexture(ObjNo[SP_BALL] + 5, ObjNo[SP_BALL] + PlayerInitData0[opSideStep].tokui);
         opModeSw2++;
         break;
     case 4:    // the discs go to their sizes, 128 for this place and 168 for the others
-        Fade_Inn(ObjNo[5] + 3, 1, 6);
+        Fade_Inn(ObjNo[SP_TOKU] + 3, 1, 6);
 
-        Fade_Inn(ObjNo[6] + 5, 1, 6);
+        Fade_Inn(ObjNo[SP_BALL] + 5, 1, 6);
 
         for (ii = 0; ii < 4; ii++) {
             ss = opNextStep == ii ? 128.0f / WinWidth : 168.0f / WinWidth;
             for (jj = 0; jj < 7; jj++) {
-                ost = &obj[ObjNo[ii + 7] + jj];
+                ost = &obj[ObjNo[ii + SP_CHR0] + jj];
                 if (ost->scr_w < ss) {
                     ost->scr_w += 0.0125f;
                     ost->scr_h += 0.0125f;
@@ -493,7 +498,7 @@ void opgCharSelect(void)
                 }
             }
             ss = opNextStep == ii ? 112.0f / WinWidth : 144.0f / WinWidth;
-            ost = &obj[ObjNo[12] + ii];
+            ost = &obj[ObjNo[SP_MTA0] + ii];
             if (ost->scr_w < ss) {
                 ost->scr_w += 0.0125f;
                 ost->scr_h += 0.0125f;
@@ -514,26 +519,26 @@ void opgCharSelect(void)
             ost->scr_t = -ost->scr_h / 2.0f;
         }
 
-        Fade_Inn(ObjNo[4] + opSideStep, 1, 6);
-        if (obj[ObjNo[4] + opSideStep].flags) {
+        Fade_Inn(ObjNo[SP_FCE0] + opSideStep, 1, 6);
+        if (obj[ObjNo[SP_FCE0] + opSideStep].flags) {
             opModeSw2++;
         }
         break;
     case 5:
         for (ii = 0; ii < 4; ii++) {
-            TexCntReset(ObjNo[ii + 7]);
-            TexCntReset(ObjNo[12] + ii);
-            TexCntReset(ObjNo[18] + ii);
+            TexCntReset(ObjNo[ii + SP_CHR0]);
+            TexCntReset(ObjNo[SP_MTA0] + ii);
+            TexCntReset(ObjNo[SP_NAM1] + ii);
         }
 
-        TexCntReset(ObjNo[5] + 3);
+        TexCntReset(ObjNo[SP_TOKU] + 3);
 
-        TexCntReset(ObjNo[6] + 5);
+        TexCntReset(ObjNo[SP_BALL] + 5);
 
-        TexCntReset(ObjNo[18] + 4);
+        TexCntReset(ObjNo[SP_NAM1] + 4);
 
         for (ii = 0; ii < 7; ii++) {
-            TexCntReset(ObjNo[4] + ii);
+            TexCntReset(ObjNo[SP_FCE0] + ii);
         }
         opModeSw2++;
         break;
@@ -543,14 +548,14 @@ void opgCharSelect(void)
             for (ii = 0; ii < 4; ii++) {
                 opNextStep = (opNextStep + 1) & 3;
                 if (opNextStep == 0) {
-                    GSND_PlaySe(1);
+                    GSND_PlaySe(SHUHEN_CHASEL_APEAR);
                     opModeSw2 = 90;
                     opNextStep = 0;
                     break;
                 }
 
-                if (Controller[opNextStep] != 5) {
-                    GSND_PlaySe(8);
+                if (Controller[opNextStep] != PRIM_ITEM_NON) {
+                    GSND_PlaySe(SHUHEN_RANK_PLAYER);
                     opModeSw2 = 3;
                     break;
                 }
@@ -561,14 +566,14 @@ void opgCharSelect(void)
             Use[opNextStep] = -1;
             for (ii = 0; ii < 4; ii++) {
                 if (opNextStep == 0) {
-                    GSND_PlaySe(9);
+                    GSND_PlaySe(SHUHEN_RANK_RANK);
                     opModeSw2 = 90;
                     opNextStep = 1;
                     break;
                 }
 
                 opNextStep = (opNextStep - 1) & 3;
-                if (Controller[opNextStep] != 5) {
+                if (Controller[opNextStep] != PRIM_ITEM_NON) {
                     opModeSw2 = 3;
                     break;
                 }
@@ -587,17 +592,17 @@ void opgCharSelect(void)
         }
         break;
     case 7:    // the next character, or the one before
-        GSND_PlaySe(2);
-        MoveTexture(ObjNo[5] + 4, ObjNo[5] + 3);
-        MoveTexture(ObjNo[6] + 6, ObjNo[6] + 5);
-        MoveTexture(ObjNo[18] + 4, ObjNo[18] + opNextStep);
+        GSND_PlaySe(SHUHEN_CHASEL_SENTAKU);
+        MoveTexture(ObjNo[SP_TOKU] + 4, ObjNo[SP_TOKU] + 3);
+        MoveTexture(ObjNo[SP_BALL] + 6, ObjNo[SP_BALL] + 5);
+        MoveTexture(ObjNo[SP_NAM1] + 4, ObjNo[SP_NAM1] + opNextStep);
         if (vc == -1) {
             opSideStep = opSideStep == 6 ? 0 : opSideStep + 1;
         } else {
             opSideStep = opSideStep == 0 ? 6 : opSideStep - 1;
         }
-        MoveTexture(ObjNo[5] + 3, ObjNo[5] + (PlayerInitData0[opSideStep].tokui_club - 1));
-        MoveTexture(ObjNo[6] + 5, ObjNo[6] + PlayerInitData0[opSideStep].tokui);
+        MoveTexture(ObjNo[SP_TOKU] + 3, ObjNo[SP_TOKU] + (PlayerInitData0[opSideStep].tokui_club - 1));
+        MoveTexture(ObjNo[SP_BALL] + 5, ObjNo[SP_BALL] + PlayerInitData0[opSideStep].tokui);
         SetName(opNextStep, opSideStep, -1);
         Set[opNextStep] = opSideStep;
 
@@ -605,15 +610,15 @@ void opgCharSelect(void)
         opModeSw2++;
         break;
     case 8:
-        Fade_Out(ObjNo[5] + 4, 1, 6);
-        Fade_Inn(ObjNo[5] + 3, 1, 6);
-        Fade_Out(ObjNo[6] + 6, 1, 6);
-        Fade_Inn(ObjNo[6] + 5, 1, 6);
-        if (obj[ObjNo[opNextStep + 7]].flags == 0) {
-            MetalRot(ObjNo[12] + opNextStep, 15, 6, vc);
-            CharaDiskRotate(ObjNo[opNextStep + 7], Pos[opNextStep], opSideStep, 15, 6, vc, 7);
+        Fade_Out(ObjNo[SP_TOKU] + 4, 1, 6);
+        Fade_Inn(ObjNo[SP_TOKU] + 3, 1, 6);
+        Fade_Out(ObjNo[SP_BALL] + 6, 1, 6);
+        Fade_Inn(ObjNo[SP_BALL] + 5, 1, 6);
+        if (obj[ObjNo[opNextStep + SP_CHR0]].flags == 0) {
+            MetalRot(ObjNo[SP_MTA0] + opNextStep, 15, 6, vc);
+            CharaDiskRotate(ObjNo[opNextStep + SP_CHR0], Pos[opNextStep], opSideStep, 15, 6, vc, 7);
         }
-        if (FadeOutInn_Main(ObjNo[4], opSideStep, vc, 7, ObjNo[18] + 4, ObjNo[18] + opNextStep)) {
+        if (FadeOutInn_Main(ObjNo[SP_FCE0], opSideStep, vc, 7, ObjNo[SP_NAM1] + 4, ObjNo[SP_NAM1] + opNextStep)) {
             opModeSw2 = 5;
         }
         break;
@@ -632,7 +637,7 @@ void opgCharSelect(void)
                 Fade_Out(ii, 1, 30);
             }
         }
-        if (obj[ObjNo[1]].flags) {
+        if (obj[ObjNo[SP_GOLF]].flags) {
             opModeSw2 = 99;
         } else if (ViewSkip) {
             goto skip91;
@@ -645,22 +650,22 @@ void opgCharSelect(void)
         case 0:
             for (ii = 0; ii < 7; ii++) {
                 common.Player[ii].PlayerST = 2;
-                common.Player[ii].Ope_Method = 5;
+                common.Player[ii].Ope_Method = PRIM_ITEM_NON;
             }
             for (ii = 0; ii < 4; ii++) {
-                if (Controller[ii] != 5) {
-                    common.Player[Set[ii]].PlayerST = Controller[ii] == 4;    // 1 for the computer
+                if (Controller[ii] != PRIM_ITEM_NON) {
+                    common.Player[Set[ii]].PlayerST = Controller[ii] == PRIM_ITEM_COM;
                     common.Player[Set[ii]].Ope_Method = Controller[ii];
                 }
             }
-            if (common.gameMode == 0) {
-                opModeSw1 = 7;
+            if (common.gameMode == GAMEV_TOUR) {
+                opModeSw1 = OPMODESW_GI;
             } else {
-                opModeSw1 = 6;
+                opModeSw1 = OPMODESW_CO;
             }
             break;
         case 1:
-            opModeSw1 = 0;
+            opModeSw1 = OPMODESW_GM;
             break;
         default:
             break;

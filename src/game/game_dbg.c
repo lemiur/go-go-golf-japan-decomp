@@ -53,7 +53,7 @@ Prints the four values of cameraSel, and which of them is selected
 */
 void game_DrwDbgCameraSelect(int *cameraSel, int nowSel)
 {
-    // the kinds of ground from ATTR_OB to ATTR_ROCK. 24 is ATTR_ETCHARD, not a sky
+    // the kinds of ground from L_OB to L_ROCK. 24 is L_ETCHARD, not a sky
     static char *strRieName[25] = {
         "L_OB", "L_FAIRWAY", "L_FAIRWAYEDGE", "L_ROUGH", "L_PONDS", "L_PONDB", "L_BUNKER",
         "L_GREEN", "L_GREENEDGE", "L_TEE", "L_FLAG", "L_TREE", "L_ROAD", "L_WOOD", "L_WOOD3D",

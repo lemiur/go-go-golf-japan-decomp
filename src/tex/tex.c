@@ -93,7 +93,7 @@ int TEX_Read(TexConvTbl *tbl, int filter_mode, float scale)
     int i;
     int mt;
 
-    mt = MEM_SetType2(MEM_TYPE_TEX);
+    mt = MEM_SetType2(MAGSYS_MEMTYPE_TEX);
     info = tex_info;
     for (i = 0; tbl->mrg_name[0]; i++, tbl++) {
         if (tex_SearchInfo(tbl->mrg_name)) {
@@ -184,7 +184,7 @@ RpWorldSector *tex_ChangeUVWorldSector(RpWorldSector *sector, void *data)
         return sector;
     }
     matList = &RpWorldSectorGetWorld(sector)->matList;
-    i = MEM_SetType2(MEM_TYPE_TEX_BSP);    // i keeps the type from before for the next two lines
+    i = MEM_SetType2(MAGSYS_MEMTYPE_TEX_BSP);    // i keeps the type from before for the next two lines
     conv = MEM_Alloc(-1, -1, n);
     MEM_SetType2(i);
     memset(conv, 0, n);
@@ -344,7 +344,7 @@ RpAtomic *tex_ChangeUVAtomic(RpAtomic *atomic, void *data)
     geo = RpAtomicGetGeometry(atomic);
 
     n = geo->numVertices;
-    i = MEM_SetType2(MEM_TYPE_TEX_CLUMP);    // i keeps the type from before for the next two lines
+    i = MEM_SetType2(MAGSYS_MEMTYPE_TEX_CLUMP);    // i keeps the type from before for the next two lines
     conv = MEM_Alloc(-1, -1, n);
     MEM_SetType2(i);
     memset(conv, 0, n);
